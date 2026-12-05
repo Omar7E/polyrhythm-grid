@@ -205,7 +205,7 @@ export class Player {
     this.h.aim = damp(this.h.aim, this.aiming ? 1 : 0, 12, dt);
     if (this.aiming && input.mouse.leftPressed) this.shoot();
     if (input.hit('KeyR')) this.reload();
-    if (input.hit('Digit1') && G.tonics > 0 && this.hp < 100) { G.tonics--; this.hp = Math.min(100, this.hp + 60); G.hud.toast('Tonic', 'You feel steadier.'); }
+    if (input.hit('Digit1') && !G.dialogue?.active?.choices?.length && G.tonics > 0 && this.hp < 100) { G.tonics--; this.hp = Math.min(100, this.hp + 60); G.hud.toast('Painkillers', 'You feel steadier.'); }
 
     if (this.mounted) { this.updateMounted(dt, input); return; }
 
@@ -289,6 +289,8 @@ export class Player {
 
   interactions(input) {
     const P = [];
+    // no interactions in, or right after, a conversation (the key that closed it)
+    if (G.inDialogue || G.t < (G.dialogue?.endT ?? -9) + 0.4) { this.prompts = P; return; }
     const horse = G.horse;
     // body actions
     if (this.carrying) {
@@ -342,7 +344,8 @@ export class Player {
       if (it.enabled && !it.enabled()) continue;
       const p = it.pos;
       const d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z);
-      if (d < (it.radius || 2) && d < bd) { bd = d; bestI = it; }
+      const score = d - (it.prio || 0); // story/job prompts win over shops at the same spot
+      if (d < (it.radius || 2) && score < bd) { bd = score; bestI = it; }
     }
     if (bestI) {
       const lbl = typeof bestI.label === 'function' ? bestI.label() : bestI.label;

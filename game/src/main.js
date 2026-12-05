@@ -13,6 +13,8 @@ import { buildCityGround, buildHighway, cityUniforms } from './world/city.js';
 import { spawnWildlife, Horse } from './actors/animals.js';
 import { Player } from './actors/player.js';
 import { ContractSystem } from './contracts.js';
+import { Dialogue } from './story/dialogue.js';
+import { MissionSystem } from './story/missions.js';
 import { HUD } from './hud.js';
 import { AudioEngine } from './audio.js';
 import { FX } from './fx.js';
@@ -99,7 +101,9 @@ async function boot() {
   const c = PLACES.camp;
   G.horse = new Horse(c.x - 4, c.z + 7);
   G.contracts = new ContractSystem();
-  await step(0.9, 'Inking the ledger…');
+  await step(0.9, 'Writing the story…');
+  G.dialogue = new Dialogue();
+  G.missions = new MissionSystem();
   G.hud = new HUD();
   G.audio = new AudioEngine();
   G.speech = new Speech();
@@ -107,6 +111,7 @@ async function boot() {
   G.post = post;
   registerInteractables();
   input = new Input(canvas);
+  G.input = input;
   applyQuality(quality);
   onResize();
   load();
@@ -159,7 +164,7 @@ G.openPanel = () => { G.paused = true; input?.unlock(); };
 G.closePanel = () => { if (G.started) { G.paused = false; input.lock(); } };
 G.save = () => {
   const P = G.player;
-  const data = { money: G.money, pelts: G.pelts, poison: G.poison, tonics: G.tonics, done: G.contracts.done, time: G.sky.time, day: G.sky.day, reserve: P.reserve, disguise: P.disguise, pos: [P.pos.x, P.pos.z] };
+  const data = { money: G.money, pelts: G.pelts, poison: G.poison, tonics: G.tonics, done: G.contracts.done, missions: G.missions.save(), time: G.sky.time, day: G.sky.day, reserve: P.reserve, disguise: P.disguise, pos: [P.pos.x, P.pos.z] };
   store.set('pl_save', JSON.stringify(data));
   G.hud?.toast('Journal', 'Progress saved.');
 };
@@ -172,8 +177,9 @@ function load() {
     for (const id of Object.keys(G.contracts.done)) { const n = G.contracts.targetNPC(id); if (n) { n.hp = 0; n.state = 'dead'; n.root.visible = false; n.inside = true; } }
     G.sky.time = d.time; G.sky.day = d.day; G.player.reserve = d.reserve;
     if (d.disguise && d.disguise !== 'drifter') G.player.setDisguise(d.disguise);
+    G.missions.load(d.missions);
     return true;
-  } catch (e) { return false; }
+  } catch (e) { console.warn('save load failed', e); return false; }
 }
 function newGame() { store.del('pl_save'); location.reload(); }
 
@@ -234,8 +240,7 @@ function startGame() {
   input.lock();
   if (!store.get('pl_save')) {
     setTimeout(() => G.hud.banner('Pale Ledger', 'Ysidro County · Present Day'), 600);
-    setTimeout(() => G.hud.toast('The Ledger', 'Four names. Four fees. Open the Ledger with [J] to choose your first contract.'), 2500);
-    setTimeout(() => G.hud.toast('Juniper', 'Your horse waits by camp. [E] to mount, [H] to whistle.'), 7000);
+    setTimeout(() => G.hud.toast('Juniper', 'Your horse waits by camp. [E] to mount, [H] to whistle.'), 30000);
   }
 }
 $('#bContinue').onclick = startGame;
@@ -266,7 +271,7 @@ addEventListener('keydown', (e) => {
 });
 // Esc exits pointer lock in browsers; treat losing lock as a pause.
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && G.started && !G.paused && !G.player.dead && !params.has('shot')) { $('#pause').classList.remove('hidden'); G.paused = true; }
+  if (!document.pointerLockElement && G.started && !G.paused && !G.player.dead && !G.inDialogue && !params.has('shot')) { $('#pause').classList.remove('hidden'); G.paused = true; }
 });
 
 // ---------- title camera ----------
@@ -296,7 +301,8 @@ function frame(now) {
   const hour = G.sky.time;
   // simulation
   if (playing) {
-    P.update(dt, input);
+    if (G.inDialogue) { P.h.speed = 0; P.h.aim = 0; P.h.update(dt); P.root.position.copy(P.pos); P.root.rotation.set(0, P.yaw, 0); P.prompts = []; }
+    else P.update(dt, input);
     G.world.update(P.pos.x, P.pos.z, dt, G.sky.nightF);
     cityUniforms.uNight.value = G.sky.nightF;
     G.horse.update(dt, input, P.mounted === G.horse ? P : null);
@@ -306,6 +312,7 @@ function frame(now) {
     for (const a of G.animals) a.update(dt);
     for (const b of G.birds) b.update(dt);
     G.contracts.update(dt, hour);
+    G.missions.update(dt);
     updateHeat(dt);
   } else if (!G.started) {
     titleT += dt; titleCam(titleT);
@@ -313,6 +320,7 @@ function frame(now) {
     for (const b of G.birds) b.update(dt);
     gameMin = dt * 0.5;
   }
+  G.dialogue.update(dt);
   for (let i = G.dynamic.length - 1; i >= 0; i--) if (G.dynamic[i].update(dt) === false) G.dynamic.splice(i, 1);
   for (const d of DYNAMIC) d.update(dt, G.t, windUniforms.uWind.value);
   G.fx.update(dt);
@@ -353,6 +361,6 @@ function updateHeat(dt) {
 }
 
 // debug hook for automated screenshots
-window.__pl = { G, startGame, applyQuality, THREE, TUNE: G_TUNE, Humanoid };
+window.__pl = { G, startGame, applyQuality, THREE, TUNE: G_TUNE, Humanoid, store };
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'Error: ' + e.message; });

@@ -119,8 +119,8 @@ export class HUD {
     el.money.textContent = `$${G.money.toFixed(2)}`;
     el.wanted.textContent = G.heat > 0 ? '★'.repeat(G.heat) + (G.heat >= 2 ? '  WANTED' : '  HOSTILE') : '';
     // objective
-    const o = G.contracts.objectives();
-    const html = `<div class="label">${G.contracts.active ? 'Contract' : 'Free Roam'}</div><div class="ctitle">${o.title}</div>` + o.lines.map((l) => `<div class="line ${l.done ? 'done' : ''}">${l.t}</div>`).join('');
+    const o = G.missions.objectives();
+    const html = `<div class="label">${o.label}</div><div class="ctitle">${o.title}</div>` + o.lines.map((l) => `<div class="line ${l.done ? 'done' : ''}">${l.t}</div>`).join('');
     if (html !== this.lastObj) { el.obj.innerHTML = html; this.lastObj = html; }
     // disguise & zone
     const dname = OUTFITS[P.disguise]?.name || P.disguise;
@@ -184,18 +184,22 @@ export class HUD {
       used++; m.style.display = ''; return m;
     };
     const active = G.contracts.active;
+    const mm = new Map(); for (const o of G.missions?.marks() || []) mm.set(o.n, o);
     for (const n of G.npcs) {
       if (n.inside || n.hidden || n.carried) continue;
       const d = n.pos.distanceTo(P.pos);
-      const isTarget = active && n.target === active.id && n.alive;
+      const mk = mm.get(n);
+      const isTarget = (active && n.target === active.id && n.alive) || mk?.cls === 'tgt';
+      const showGiver = mk?.cls === 'giver' && (d < 45 || P.instinct) && !isTarget;
       const showSus = n.alive && (n.sus > 0.04 || n.state === 'combat' || n.state === 'confront') && d < 60;
       const showInst = P.instinct && d < 70;
       const showTgt = isTarget && (d < 40 || P.instinct);
-      if (!showSus && !showInst && !showTgt) continue;
+      if (!showSus && !showInst && !showTgt && !showGiver) continue;
       v.copy(n.pos); v.y += (n.alive ? 2.15 : 0.5) * n.h.height;
       v.project(cam);
       if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue;
       const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+      if (showGiver) { const m = get(); m.className = 'giver'; m.textContent = '!'; m.style.left = x + 'px'; m.style.top = y - (showSus ? 30 : 0) + 'px'; }
       if (showTgt) { const m = get(); m.className = 'tgt'; m.textContent = 'TARGET'; m.style.left = x + 'px'; m.style.top = y - (showSus ? 30 : 0) + 'px'; }
       if (showSus) {
         const m = get(); m.className = 'mark'; m.style.left = x + 'px'; m.style.top = y + 'px';
@@ -304,6 +308,7 @@ export class HUD {
   }
 
   openLedger() {
+    if (G.missions) { G.missions.openJournal(); return; }
     const box = $('#ledger .contracts');
     box.innerHTML = '';
     for (const c of CONTRACTS) {
@@ -360,8 +365,8 @@ export class HUD {
     G.openPanel();
   }
   closePanels() {
-    for (const id of ['#ledger', '#map', '#shop', '#rating', '#pause']) $(id).classList.add('hidden');
+    for (const id of ['#ledger', '#map', '#shop', '#rating', '#pause', '#board']) $(id)?.classList.add('hidden');
     G.closePanel();
   }
-  anyPanel() { return ['#ledger', '#map', '#shop', '#rating', '#pause'].some((id) => !$(id).classList.contains('hidden')); }
+  anyPanel() { return ['#ledger', '#map', '#shop', '#rating', '#pause', '#board'].some((id) => $(id) && !$(id).classList.contains('hidden')); }
 }

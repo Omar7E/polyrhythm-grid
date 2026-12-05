@@ -14,6 +14,8 @@ const css = `
 #dlg .bar { position:absolute; left:0; right:0; height:11vh; background:#000; transition:transform .45s ease; }
 #dlg .bar.t { top:0; transform:translateY(-100%); } #dlg .bar.b { bottom:0; transform:translateY(100%); }
 #dlg.on .bar { transform:none; }
+body.dlg-on #subs, body.dlg-on #prompts, body.dlg-on #marks { display:none; }
+#dlg.radio .bar { display:none; } #dlg.radio .box { bottom:21vh; } #dlg.radio .txt { font-size:18px; }
 #dlg .box { position:absolute; left:50%; bottom:13vh; transform:translateX(-50%); width:min(760px, 90vw); text-align:center; }
 #dlg .who { font-family:'Oswald', sans-serif; letter-spacing:.22em; text-transform:uppercase; color:#e8443a; font-size:14px; margin-bottom:6px; }
 #dlg .who.radio::before { content:'◉ '; color:#e8443a; }
@@ -46,9 +48,10 @@ export class Dialogue {
     return new Promise((resolve) => {
       this.active = { graph, opts, resolve, result: opts.result ?? null, node: null, t: 0 };
       this.el.classList.add('on');
-      G.inDialogue = true;
-      G.player?.prompts && (G.player.prompts = []);
-      if (!opts.radio) document.exitPointerLock?.();
+      this.el.classList.toggle('radio', !!opts.radio);
+      G.inDialogue = !opts.radio;
+      document.body.classList.toggle('dlg-on', !opts.radio);
+      if (!opts.radio && G.player) G.player.prompts = [];
       this.go(graph.start || 'start');
     });
   }
@@ -79,7 +82,7 @@ export class Dialogue {
       b.addEventListener('click', (e) => { e.stopPropagation(); this.pick(i); });
       this.$ch.appendChild(b);
     });
-    this.$hint.textContent = choices.length ? 'Choose 1–' + choices.length : 'E / Space to continue';
+    this.$hint.textContent = choices.length ? 'Choose 1–' + choices.length : A.opts.radio ? 'Enter to skip' : 'E / Space to continue';
     A.dur = choices.length ? Infinity : 1.6 + (text || '').length * 0.06;
     if (text) G.speech?.say(npc, text, { force: true, name, voice: radio || node.voice === 'handler' ? 'handler' : undefined, female: node.female });
     if (npc) { npc.h.talk = 1; npc.lookAtPlayer = 3; }
@@ -105,6 +108,8 @@ export class Dialogue {
     this.active = null;
     this.el.classList.remove('on');
     G.inDialogue = false;
+    document.body.classList.remove('dlg-on');
+    this.endT = G.t;
     G.speech?.stop();
     A.opts.onEnd?.(A.result, A);
     A.resolve(A.result);
@@ -117,16 +122,16 @@ export class Dialogue {
       if (n >= 1 && n <= A.choices.length) { this.pick(n - 1); e.preventDefault(); }
       return;
     }
-    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { this.advance(); e.preventDefault(); }
+    if (e.code === 'Enter' || (!A.opts.radio && (e.code === 'KeyE' || e.code === 'Space'))) { this.advance(); e.preventDefault(); }
   }
   // Per frame (also while the world is paused): timing, lip-sync and camera.
   update(dt) {
     const A = this.active; if (!A) return;
     A.t += dt;
-    if (A.t > A.dur && !A.opts.manual) this.advance();
+    // wait for the voice to finish (within reason) before moving on
+    if (A.t > A.dur && !A.opts.manual && !(G.speech?.current && A.t < A.dur * 2.5)) this.advance();
     const npc = A.speaker;
     if (npc && !A.opts.radio) {
-      npc.h.update(dt);
       const P = G.player;
       // over-the-shoulder two-shot on the speaker
       const dx = npc.pos.x - P.pos.x, dz = npc.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1;
@@ -137,7 +142,6 @@ export class Dialogue {
       G.camera.lookAt(this.camLook);
       P.yaw = Math.atan2(ux, uz);
       npc.yaw = Math.atan2(-ux, -uz);
-      npc.root.rotation.y = npc.yaw;
     }
   }
 }

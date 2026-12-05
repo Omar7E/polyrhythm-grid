@@ -30,6 +30,27 @@ export const CONTRACTS = [
   },
 ];
 
+const methodOf = (opts) => (opts.accident ? 'Accident' : opts.weapon === 'knife' ? 'Knife' : opts.headshot ? 'Headshot' : opts.weapon === 'gun' ? 'Pistol' : 'Other');
+
+// Hitman-style rating and payout for a finished hit.
+export function rateRun(s, fee) {
+  const sa = s.bodiesFound === 0 && s.spotted === 0 && s.nonTargetKills === 0;
+  let rank = 'Butcher';
+  if (sa && s.disguises === 0) rank = 'Ghost';
+  else if (sa) rank = 'Silent Assassin';
+  else if (s.nonTargetKills === 0 && s.spotted <= 1) rank = 'Professional';
+  else if (s.nonTargetKills <= 3) rank = 'Loose Cannon';
+  let pay = fee;
+  const rows = [['Fee', `$${fee}`]];
+  if (s.accident) { rows.push(['Accident bonus', `+$${Math.round(fee * 0.25)}`]); pay += Math.round(fee * 0.25); }
+  if (sa) { rows.push(['Silent Assassin bonus', `+$${Math.round(fee * 0.5)}`]); pay += Math.round(fee * 0.5); }
+  if (s.nonTargetKills) { rows.push([`Non-target kills (${s.nonTargetKills})`, `-$${s.nonTargetKills * 40}`]); pay -= s.nonTargetKills * 40; }
+  pay = Math.max(50, pay);
+  rows.unshift(['Method', s.method || 'Unknown'], ['Bodies found', s.bodiesFound], ['Times spotted', s.spotted], ['Disguises used', s.disguises]);
+  rows.push(['Payout', `$${pay}`]);
+  return { rank, rows, pay };
+}
+
 export class ContractSystem {
   constructor() {
     this.active = null;
@@ -82,12 +103,20 @@ export class ContractSystem {
     return { title: c.title, lines };
   }
 
-  onKO(npc) { if (npc.target) this.stats.method = 'subdued'; }
+  onKO(npc) { if (npc.target || npc.mtarget) this.stats.method = 'Subdued'; }
   onDeath(npc, opts) {
+    if (npc.mtarget) {
+      // a mission target (the mission system tracks it)
+      this.stats.accident = !!opts.accident;
+      this.stats.method = methodOf(opts);
+      G.hud.toast('Target down', `${npc.name}${opts.accident ? '. A tragic accident.' : '.'}`);
+      if (npc.mtarget !== 'highway' && !String(npc.mtarget).startsWith('bounty')) G.audio?.stinger('win');
+      return;
+    }
     if (npc.target) {
       this.killed[npc.target] = true;
       this.stats.accident = !!opts.accident;
-      this.stats.method = opts.accident ? 'Accident' : opts.weapon === 'knife' ? 'Knife' : opts.headshot ? 'Headshot' : opts.weapon === 'gun' ? 'Pistol' : 'Other';
+      this.stats.method = methodOf(opts);
       const c = CONTRACTS.find((k) => k.id === npc.target);
       G.hud.toast('Target eliminated', `${c.target} is dead${opts.accident ? '. A tragic accident.' : '.'}`);
       G.hud.banner('Target Eliminated', c.target);
@@ -160,22 +189,8 @@ export class ContractSystem {
     const { c } = this.exfil;
     this.exfil = null;
     this.done[c.id] = true;
-    const s = this.stats;
-    const sa = s.bodiesFound === 0 && s.spotted === 0 && s.nonTargetKills === 0;
-    let rank = 'Butcher of Ysidro County';
-    if (sa && s.disguises === 0) rank = 'Ghost of the Valley';
-    else if (sa) rank = 'Silent Assassin';
-    else if (s.nonTargetKills === 0 && s.spotted <= 1) rank = 'Professional';
-    else if (s.nonTargetKills <= 3) rank = 'Loose Cannon';
-    let pay = c.pay;
-    const rows = [['Contract fee', `$${c.pay}`]];
-    if (s.accident) { rows.push(['Accident bonus', `+$${Math.round(c.pay * 0.25)}`]); pay += Math.round(c.pay * 0.25); }
-    if (sa) { rows.push(['Silent Assassin bonus', `+$${Math.round(c.pay * 0.5)}`]); pay += Math.round(c.pay * 0.5); }
-    if (s.nonTargetKills) { rows.push([`Non-target kills (${s.nonTargetKills})`, `-$${s.nonTargetKills * 40}`]); pay -= s.nonTargetKills * 40; }
-    pay = Math.max(50, pay);
+    const { rank, rows, pay } = rateRun(this.stats, c.pay);
     G.money += pay;
-    rows.unshift(['Method', s.method || 'Unknown'], ['Bodies found', s.bodiesFound], ['Times spotted', s.spotted], ['Disguises used', s.disguises]);
-    rows.push(['Payout', `$${pay}`]);
     G.hud.showRating(c, rank, rows);
     G.audio?.coins();
     this.active = null;
