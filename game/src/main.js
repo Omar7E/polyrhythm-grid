@@ -15,6 +15,7 @@ import { Player } from './actors/player.js';
 import { ContractSystem } from './contracts.js';
 import { Dialogue } from './story/dialogue.js';
 import { MissionSystem } from './story/missions.js';
+import { VehicleSystem, Pedestrians } from './world/vehicles.js';
 import { HUD } from './hud.js';
 import { AudioEngine } from './audio.js';
 import { FX } from './fx.js';
@@ -104,6 +105,8 @@ async function boot() {
   await step(0.9, 'Writing the story…');
   G.dialogue = new Dialogue();
   G.missions = new MissionSystem();
+  G.vehicles = new VehicleSystem();
+  G.peds = new Pedestrians(10);
   G.hud = new HUD();
   G.audio = new AudioEngine();
   G.speech = new Speech();
@@ -123,7 +126,7 @@ async function boot() {
   $('#loading').classList.add('hidden');
   $('.menu').classList.remove('hidden');
   $('.quality').classList.remove('hidden');
-  $('#bContinue').textContent = store.get('pl_save') ? 'Continue' : 'Ride Out';
+  $('#bContinue').textContent = store.get('pl_save') ? 'Continue' : 'Begin';
   markQuality();
   requestAnimationFrame(frame);
   setTimeout(() => fadeTo(0), 100);
@@ -186,6 +189,7 @@ function newGame() { store.del('pl_save'); location.reload(); }
 G.respawn = () => {
   fadeTo(1, () => {
     const P = G.player, c = PLACES.camp;
+    if (P.driving) P.exitCar(true);
     P.dead = false; P.hp = 100; P.h.lieTarget = 0; P.h.lie = 0; P.compromised = false;
     P.pos.set(c.x + 3, heightAt(c.x + 3, c.z + 4), c.z + 4);
     G.heat = 0; G.money = Math.max(0, G.money * 0.85);
@@ -306,6 +310,8 @@ function frame(now) {
     G.world.update(P.pos.x, P.pos.z, dt, G.sky.nightF);
     cityUniforms.uNight.value = G.sky.nightF;
     G.horse.update(dt, input, P.mounted === G.horse ? P : null);
+    G.vehicles.update(dt);
+    G.peds.update(dt);
     const hourFast = gameMin / dt > 5;
     const ndt = hourFast ? dt * 3 : dt;
     for (const n of G.npcs) n.update(ndt, hour);

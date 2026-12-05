@@ -30,7 +30,7 @@ export const CONTRACTS = [
   },
 ];
 
-const methodOf = (opts) => (opts.accident ? 'Accident' : opts.weapon === 'knife' ? 'Knife' : opts.headshot ? 'Headshot' : opts.weapon === 'gun' ? 'Pistol' : 'Other');
+const methodOf = (opts) => (opts.accident ? 'Accident' : opts.weapon === 'car' ? 'Vehicle' : opts.weapon === 'knife' ? 'Knife' : opts.headshot ? 'Headshot' : opts.weapon === 'gun' ? 'Pistol' : 'Other');
 
 // Hitman-style rating and payout for a finished hit.
 export function rateRun(s, fee) {

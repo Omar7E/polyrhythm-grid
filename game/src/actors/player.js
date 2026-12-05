@@ -23,7 +23,7 @@ export class Player {
     this.camSide = 1; this.camDist = 3.6;
     this.hp = 100; this.stamina = 1; this.ammo = 6; this.reserve = 36;
     this.disguise = 'drifter'; this.compromised = false;
-    this.crouched = false; this.sprinting = false; this.moving = false; this.aiming = false; this.mounted = null;
+    this.crouched = false; this.sprinting = false; this.moving = false; this.aiming = false; this.mounted = null; this.driving = null; this.lookT = 9;
     this.carrying = null; this.crimeT = 0; this.dead = false; this.busyT = 0; this.busyKind = null; this.busyCb = null;
     this.fireCd = 0; this.reloadT = 0; this.hurtT = 99; this.instinct = false; this.onGround = true;
     this.stepPh = 0; this.fov = 62; this.camPos = new THREE.Vector3(); this.recoil = 0;
@@ -51,6 +51,7 @@ export class Player {
   die() {
     this.dead = true; this.h.lieTarget = 1;
     if (this.mounted) this.dismount();
+    if (this.driving) this.exitCar(true);
     if (this.carrying) this.dropBody();
     G.hud?.banner('You Died', 'The valley takes another');
     setTimeout(() => G.respawn(), 3500);
@@ -78,6 +79,62 @@ export class Player {
     resolve(this.pos, 0.35);
     this.pos.y = groundAt(this.pos.x, this.pos.z);
     h.speed = 0;
+  }
+
+  // ---------- cars ----------
+  enterCar(car) {
+    if (car.driver === 'ai') {
+      // carjacking: the driver bolts, anyone watching saw a crime
+      car.driver = null; car.ai = null; car.speed = 0;
+      this.crimeT = 2; G.noise(car.pos, 18, 'thud');
+      G.hud?.toast('Carjacked', `You pulled the driver out of a ${car.kind === 'police' ? 'police cruiser' : car.kind}.`);
+      if (car.kind === 'police') G.raiseHeat(2, { name: 'Police' });
+    }
+    this.driving = car; car.driver = 'player'; car.ctl.throttle = 0;
+    this.root.visible = false; this.crouched = false; this.aiming = false; this.h.aim = 0;
+    this.camDistUser = undefined; this.camYaw = car.yaw; this.camPitch = -0.16; this.lookT = 9;
+    if (!G.flags) G.flags = {};
+    if (!G.flags.droveOnce) { G.flags.droveOnce = true; G.hud?.toast('Driving', 'W/S throttle and brake, A/D steer, Space handbrake, H horn, E to get out.'); }
+  }
+  exitCar(force) {
+    const car = this.driving; if (!car) return;
+    if (!force && Math.abs(car.speed) > 9) return;
+    this.driving = null; car.driver = null; car.ctl.throttle = 0; car.ctl.steer = 0; car.ctl.hand = true;
+    for (const side of [1, -1]) {
+      // left door first (driver's side), then the right if that's blocked
+      const lx = Math.cos(car.yaw) * side, lz = -Math.sin(car.yaw) * side;
+      this.pos.set(car.pos.x + lx * (car.K.w / 2 + 0.7), 0, car.pos.z + lz * (car.K.w / 2 + 0.7));
+      const bx = this.pos.x, bz = this.pos.z;
+      resolve(this.pos, 0.35);
+      if (Math.hypot(this.pos.x - bx, this.pos.z - bz) < 0.3) break;
+    }
+    this.pos.y = groundAt(this.pos.x, this.pos.z);
+    this.vel.set(0, 0, 0); this.yaw = car.yaw;
+    this.root.visible = true;
+    G.audio?.engine(false);
+  }
+  updateDriving(dt, input) {
+    const car = this.driving;
+    const c = car.ctl;
+    c.throttle = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0);
+    c.steer = (input.down('KeyA') ? 1 : 0) - (input.down('KeyD') ? 1 : 0);
+    c.hand = input.down('Space');
+    if (input.hit('KeyH')) G.audio?.horn(1);
+    G.audio?.engine(!car.wrecked, car.speed, Math.max(0, c.throttle));
+    this.pos.copy(car.pos); this.yaw = car.yaw;
+    this.moving = Math.abs(car.speed) > 0.5; this.sprinting = false;
+    // the camera swings back behind the car unless the player is looking around
+    this.lookT += dt;
+    if (input.mouse.dx || input.mouse.dy) this.lookT = 0;
+    if (this.lookT > 1.2 && Math.abs(car.speed) > 2) {
+      const behind = car.speed < -2 ? car.yaw + Math.PI : car.yaw;
+      this.camYaw += angleDiff(this.camYaw, behind) * Math.min(1, dt * 2.5);
+      this.camPitch = damp(this.camPitch, -0.16, 2, dt);
+    }
+    this.prompts = Math.abs(car.speed) > 1 ? [] : [{ k: 'E', t: 'Get out' }, { k: 'H', t: 'Horn' }];
+    if (input.hit('KeyE')) this.exitCar();
+    this.root.position.copy(this.pos);
+    this.updateCamera(dt, input);
   }
 
   // ---------- target finding ----------
@@ -208,6 +265,7 @@ export class Player {
     if (input.hit('Digit1') && !G.dialogue?.active?.choices?.length && G.tonics > 0 && this.hp < 100) { G.tonics--; this.hp = Math.min(100, this.hp + 60); G.hud.toast('Painkillers', 'You feel steadier.'); }
 
     if (this.mounted) { this.updateMounted(dt, input); return; }
+    if (this.driving) { this.aiming = false; this.h.aim = 0; this.updateDriving(dt, input); return; }
 
     // movement
     if (input.hit('KeyC')) this.crouched = !this.crouched;
@@ -336,6 +394,19 @@ export class Player {
         m.busyLock = true;
       }
     }
+    // cars
+    const car = !this.carrying && G.vehicles?.nearest(this.pos);
+    if (car) {
+      const lbl = car.owned ? `Drive ${car.name || 'car'}` : car.driver === 'ai' ? 'Carjack' : car.wrecked ? null : 'Break into car';
+      if (lbl) {
+        P.push({ k: 'E', t: lbl });
+        if (input.hit('KeyE')) {
+          if (car.owned || car.driver === 'ai') this.enterCar(car);
+          else { this.busy(1.3, 'tamper', () => { car.owned = true; this.enterCar(car); }); this.crimeT = 1.3; G.audio?.click(); }
+          this.prompts = P; return;
+        }
+      }
+    }
     // horse
     if (horse && horse.pos.distanceTo(this.pos) < 2.8) { P.push({ k: 'E', t: `Mount ${horse.name}` }); if (input.hit('KeyE')) { this.mount(horse); this.prompts = P; return; } }
     // world interactables
@@ -357,14 +428,15 @@ export class Player {
 
   updateCamera(dt, input) {
     const cam = G.camera;
-    const mounted = !!this.mounted;
+    const mounted = !!this.mounted || !!this.driving;
     const aim = this.h.aim;
-    const baseDist = mounted ? 5.6 : this.carrying ? 4 : 3.4;
+    const baseDist = this.driving ? 7.2 : mounted ? 5.6 : this.carrying ? 4 : 3.4;
     if (!this.aiming && input.mouse.wheel) this.camDist = clamp((this.camDistUser ?? baseDist) + input.mouse.wheel * 0.6, 2, 9);
     if (input.mouse.wheel) this.camDistUser = this.camDist;
-    const dist = lerp(this.camDistUser ?? baseDist, mounted ? 3.6 : 1.7, aim) + (mounted && !this.camDistUser ? Math.min(this.mounted.speed / 11, 1) * 1.4 : 0);
-    const side = lerp(0.45, 0.62, aim) * this.camSide;
-    const pivotY = this.pos.y + (mounted ? 1.9 : lerp(1.55, 1.15, this.h.crouch)) + (this.dead ? -1 : 0);
+    const spd = this.driving ? Math.abs(this.driving.speed) / 30 : this.mounted ? this.mounted.speed / 11 : 0;
+    const dist = lerp(this.camDistUser ?? baseDist, mounted ? 3.6 : 1.7, aim) + (mounted && !this.camDistUser ? Math.min(spd, 1) * 1.4 : 0);
+    const side = this.driving ? 0 : lerp(0.45, 0.62, aim) * this.camSide;
+    const pivotY = this.pos.y + (this.driving ? 1.7 : mounted ? 1.9 : lerp(1.55, 1.15, this.h.crouch)) + (this.dead ? -1 : 0);
     const pivot = _v.set(this.pos.x, pivotY, this.pos.z);
     this.recoil = damp(this.recoil, 0, 10, dt);
     const pitch = this.camPitch + this.recoil * 0.05;
@@ -385,7 +457,7 @@ export class Player {
     const sh = G.shake || 0;
     if (sh > 0) { cam.position.x += (Math.random() - 0.5) * sh * 0.3; cam.position.y += (Math.random() - 0.5) * sh * 0.3; G.shake = Math.max(0, sh - dt * 2); }
     cam.lookAt(cam.position.x + fx, cam.position.y + fy, cam.position.z + fz);
-    const fovT = aim > 0.5 ? 48 : this.sprinting ? 68 : 62;
+    const fovT = aim > 0.5 ? 48 : this.sprinting ? 68 : this.driving ? 62 + Math.min(10, Math.abs(this.driving.speed) * 0.25) : 62;
     this.fov = damp(this.fov, fovT, 8, dt);
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   }

@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { G } from './state.js';
 import { OUTFITS } from './actors/character.js';
-import { zoneAt, PLACES, WORLD_HALF, ZONES } from './world/layout.js';
-import { field, SEG } from './world/terrain.js';
+import { zoneAt, PLACES, WORLD_HALF, ZONES, CITY, CITY_PLACES, HIGHWAY } from './world/layout.js';
+import { field, SEG, heightAt, coastX } from './world/terrain.js';
+import { cityBlocks, blockRect, blockBuildings } from './world/city.js';
+
+// The map covers the whole county: the valley, the pass and Port Meridian.
+const MAP = { cx: 1400, cz: -60, half: 2560 };
 import { query } from './world/colliders.js';
 import { CONTRACTS } from './contracts.js';
 import { clamp, smoothstep } from './util.js';
@@ -71,9 +75,58 @@ export class HUD {
     const gr = g.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S * 0.72);
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(40,24,8,0.55)');
     g.fillStyle = gr; g.fillRect(0, 0, S, S);
-    this.mapImg = c; this.mapS = S;
+    this.mapImg = this.composeCounty(c); this.mapS = this.mapImg.width;
+    this.mapK = this.mapS / (MAP.half * 2);
   }
-  w2m(x, z, S = this.mapS) { return [((x + WORLD_HALF) / (WORLD_HALF * 2)) * S, ((z + WORLD_HALF) / (WORLD_HALF * 2)) * S]; }
+  // The valley image sits inside a county map drawn from the terrain, the
+  // highway and the city grid.
+  composeCounty(valley) {
+    const S = 4096, k = S / (MAP.half * 2);
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    // coarse terrain colour
+    const n = 420, lo = document.createElement('canvas'); lo.width = lo.height = n;
+    const lg = lo.getContext('2d'), img = lg.createImageData(n, n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = MAP.cx - MAP.half + ((i + 0.5) / n) * MAP.half * 2, z = MAP.cz - MAP.half + ((j + 0.5) / n) * MAP.half * 2;
+      const h = heightAt(x, z), o = (j * n + i) * 4;
+      let r, gg, b;
+      if (h < -0.5 || x > coastX(z)) { r = 46; gg = 74; b = 92; }
+      else { const t = clamp(h / 260, 0, 1); const snow = smoothstep(300, 380, h) * 90; r = 150 - t * 30 + snow; gg = 146 - t * 34 + snow; b = 100 - t * 6 + snow * 1.3; }
+      const sh = clamp(1 + (heightAt(x - 15, z - 15) - h) * 0.012, 0.82, 1.18);
+      img.data[o] = r * sh; img.data[o + 1] = gg * sh; img.data[o + 2] = b * sh; img.data[o + 3] = 255;
+    }
+    lg.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(lo, 0, 0, S, S);
+    const M = (x, z) => [(x - MAP.cx + MAP.half) * k, (z - MAP.cz + MAP.half) * k];
+    // the valley, in detail
+    const [vx, vy] = M(-WORLD_HALF, -WORLD_HALF);
+    g.drawImage(valley, vx, vy, WORLD_HALF * 2 * k, WORLD_HALF * 2 * k);
+    // highway 9
+    g.strokeStyle = '#3c3c40'; g.lineWidth = Math.max(3, 16 * k); g.lineJoin = g.lineCap = 'round';
+    g.beginPath(); HIGHWAY.forEach(([x, z], i) => (i ? g.lineTo(...M(x, z)) : g.moveTo(...M(x, z)))); g.stroke();
+    g.strokeStyle = '#c9a227'; g.lineWidth = 1; g.stroke();
+    // the city: streets, kerbs, footprints, the park
+    const [cx0, cz0] = M(CITY.x0, CITY.z0), [cx1, cz1] = M(CITY.x1, CITY.z1);
+    g.fillStyle = '#4a4b50'; g.fillRect(cx0, cz0, cx1 - cx0, cz1 - cz0);
+    const { nx, nz } = cityBlocks();
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const r = blockRect(i, j);
+      const [a, b] = M(r.x0, r.z0);
+      const park = Math.abs(r.cx - CITY_PLACES.park.x) < 40 && Math.abs(r.cz - CITY_PLACES.park.z) < 40;
+      g.fillStyle = park ? '#5d7a4a' : '#8a877f'; g.fillRect(a, b, (r.x1 - r.x0) * k, (r.z1 - r.z0) * k);
+      g.fillStyle = '#2e3036';
+      for (const f of blockBuildings(i, j)) { const [fa, fb] = M(f.x0, f.z0); g.fillRect(fa, fb, Math.max(1, (f.x1 - f.x0) * k), Math.max(1, (f.z1 - f.z0) * k)); }
+    }
+    // the sea
+    g.fillStyle = '#2e4a5c';
+    g.beginPath(); g.moveTo(S, 0);
+    for (let z = MAP.cz - MAP.half; z <= MAP.cz + MAP.half; z += 20) g.lineTo(...M(coastX(z), z));
+    g.lineTo(S, S); g.closePath(); g.fill();
+    return c;
+  }
+  w2m(x, z, S = this.mapS) { const k = S / (MAP.half * 2); return [(x - MAP.cx + MAP.half) * k, (z - MAP.cz + MAP.half) * k]; }
 
   buildCompass() {
     const el = this.el.strip;
@@ -217,12 +270,12 @@ export class HUD {
 
   drawMinimap() {
     const g = this.mmx, S = 420, P = G.player;
-    const scale = P.mounted ? 1.3 : 2.2; // px per meter (canvas px)
+    const scale = P.driving ? 0.8 : P.mounted ? 1.3 : 2.2; // px per meter (canvas px)
     g.save();
     g.clearRect(0, 0, S, S);
     g.translate(S / 2, S / 2);
     g.rotate(P.camYaw + Math.PI);
-    const k = this.mapS / (WORLD_HALF * 2);
+    const k = this.mapK;
     const [mx, my] = this.w2m(P.pos.x, P.pos.z);
     g.scale(scale / k, scale / k);
     g.drawImage(this.mapImg, -mx, -my);
@@ -254,6 +307,22 @@ export class HUD {
       g.fillStyle = tgt ? '#ff3a20' : n.state === 'combat' ? '#ff6040' : !n.alive ? '#6ab0ff' : n.role === 'law' ? '#ffd060' : n.armed ? '#ff9a60' : '#f0e8d8';
       g.beginPath(); g.arc(x, y, tgt ? 6 : 4, 0, 7); g.fill();
     }
+    // cars: your own in gold, police in blue
+    for (const c of G.cars || []) {
+      if (c === P.driving || c.dist > 220) continue;
+      if (!(c.owned || (c.kind === 'police' && c.driver === 'ai'))) continue;
+      const [x, y] = toS(c.pos.x, c.pos.z);
+      g.fillStyle = c.owned ? '#d8b46a' : c.siren && Math.floor(G.t * 4) % 2 ? '#ff3030' : '#4a7aff';
+      g.fillRect(x - 4, y - 4, 8, 8);
+    }
+    // story givers and mission targets
+    for (const o of G.missions?.marks() || []) {
+      if (!o.n || o.n.inside) continue;
+      const [x, y] = toS(o.n.pos.x, o.n.pos.z);
+      if (Math.hypot(x - S / 2, y - S / 2) > 200) continue;
+      if (o.cls === 'giver') { g.fillStyle = '#ffd24a'; g.font = 'bold 22px Oswald'; g.textAlign = 'center'; g.fillText('!', x, y + 8); }
+      else { g.fillStyle = '#ff3a20'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+    }
     if (G.horse && !P.mounted) { const [x, y] = toS(G.horse.pos.x, G.horse.pos.z); g.fillStyle = '#e9dfc8'; g.font = '20px serif'; g.textAlign = 'center'; g.fillText('♞', x, y + 7); }
     if (this.waypoint) { let [x, y] = toS(this.waypoint.x, this.waypoint.z); const dx = x - S / 2, dy = y - S / 2, dl = Math.hypot(dx, dy); if (dl > 190) { x = S / 2 + (dx / dl) * 190; y = S / 2 + (dy / dl) * 190; } g.fillStyle = '#d8b46a'; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore(); }
     // player arrow
@@ -276,12 +345,27 @@ export class HUD {
     g.textAlign = 'center';
     for (const p of Object.values(PLACES)) {
       const [x, y] = toM(p.x, p.z);
-      g.font = '30px Rye, serif'; g.fillStyle = 'rgba(30,18,8,.9)'; g.fillText(p.name, x, y - 34);
+      g.font = '18px Oswald, sans-serif'; g.fillStyle = 'rgba(20,14,8,.9)'; g.fillText(p.name, x, y - 10);
     }
+    g.font = 'bold 34px Oswald, sans-serif'; g.fillStyle = 'rgba(240,236,228,.85)';
+    { const [x, y] = toM(2900, -900); g.fillText('PORT MERIDIAN', x, y); const [vx, vy] = toM(0, -960); g.fillStyle = 'rgba(30,20,10,.75)'; g.fillText('SAN YSIDRO VALLEY', vx, vy); }
+    for (const p of Object.values(CITY_PLACES)) {
+      const [x, y] = toM(p.x, p.z);
+      g.font = '16px Oswald, sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
+      g.strokeText(p.name, x, y - 8); g.fillText(p.name, x, y - 8);
+      g.fillStyle = '#d8b46a'; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill();
+    }
+    // mission givers and boards
+    for (const o of G.missions?.marks() || []) {
+      if (o.cls !== 'giver' || !o.n) continue;
+      const [x, y] = toM(o.n.pos.x, o.n.pos.z);
+      g.fillStyle = '#ffd24a'; g.font = 'bold 22px Oswald'; g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeText('!', x, y); g.fillText('!', x, y);
+    }
+    if (G.vehicles?.mine) { const c = G.vehicles.mine; const [x, y] = toM(c.pos.x, c.pos.z); g.fillStyle = '#d8b46a'; g.strokeStyle = '#000'; g.lineWidth = 2; g.fillRect(x - 6, y - 4, 12, 8); g.strokeRect(x - 6, y - 4, 12, 8); }
     for (const z of ZONES) {
       g.strokeStyle = z.type === 'hostile' ? 'rgba(200,40,20,.9)' : 'rgba(200,140,20,.9)'; g.lineWidth = 3; g.setLineDash([10, 6]);
       g.beginPath();
-      if (z.rect) { const [a, b] = toM(z.rect[0], z.rect[1]), [c2, d] = toM(z.rect[2], z.rect[3]); g.rect(a, b, c2 - a, d - b); } else { const [x, y] = toM(z.circle[0], z.circle[1]); g.arc(x, y, (z.circle[2] / (WORLD_HALF * 2)) * S, 0, 7); }
+      if (z.rect) { const [a, b] = toM(z.rect[0], z.rect[1]), [c2, d] = toM(z.rect[2], z.rect[3]); g.rect(a, b, c2 - a, d - b); } else { const [x, y] = toM(z.circle[0], z.circle[1]); g.arc(x, y, (z.circle[2] / (MAP.half * 2)) * S, 0, 7); }
       g.stroke(); g.setLineDash([]);
     }
     for (const ct of CONTRACTS) {
@@ -302,7 +386,7 @@ export class HUD {
   }
   mapClick(e) {
     const c = e.target, r = c.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * WORLD_HALF * 2 - WORLD_HALF, z = ((e.clientY - r.top) / r.height) * WORLD_HALF * 2 - WORLD_HALF;
+    const x = MAP.cx - MAP.half + ((e.clientX - r.left) / r.width) * MAP.half * 2, z = MAP.cz - MAP.half + ((e.clientY - r.top) / r.height) * MAP.half * 2;
     this.waypoint = { x, z, label: 'Waypoint' };
     this.openMap();
   }

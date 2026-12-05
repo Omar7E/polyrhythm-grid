@@ -63,6 +63,37 @@ export class AudioEngine {
     const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.25);
     const og = C.createGain(); this.env(og, t, 0.002, 0.9, 0.3); o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.4);
   }
+  // engine: two detuned saws through a lowpass, pitch follows speed
+  engine(on, speed = 0, throttle = 0) {
+    if (!this.ctx) return;
+    const C = this.ctx, t = C.currentTime;
+    if (!this.eng) {
+      const g = C.createGain(); g.gain.value = 0; g.connect(this.sfx);
+      const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; lp.Q.value = 2; lp.connect(g);
+      const os = [0, 7].map((d) => { const o = C.createOscillator(); o.type = 'sawtooth'; o.detune.value = d; o.connect(lp); o.start(); return o; });
+      this.eng = { g, lp, os };
+    }
+    const gear = Math.abs(speed) < 9 ? Math.abs(speed) / 9 : (Math.abs(speed) % 12) / 12 * 0.6 + 0.4;
+    const f = 38 + gear * 70 + throttle * 12;
+    for (const o of this.eng.os) o.frequency.setTargetAtTime(f, t, 0.08);
+    this.eng.lp.frequency.setTargetAtTime(300 + throttle * 700 + gear * 400, t, 0.1);
+    this.eng.g.gain.setTargetAtTime(on ? 0.05 + throttle * 0.06 : 0, t, 0.15);
+  }
+  horn(vol = 1) {
+    if (!this.ctx) return;
+    const C = this.ctx, t = C.currentTime;
+    const g = C.createGain(); this.env(g, t, 0.01, 0.12 * vol, 0.45); g.connect(this.sfx);
+    for (const f of [392, 494]) { const o = C.createOscillator(); o.type = 'square'; o.frequency.value = f; const lp = C.createBiquadFilter(); lp.frequency.value = 1500; o.connect(lp); lp.connect(g); o.start(t); o.stop(t + 0.5); }
+  }
+  crash(vol = 1) {
+    if (!this.ctx) return;
+    const C = this.ctx, t = C.currentTime;
+    const s = C.createBufferSource(); s.buffer = this.whiteBuf;
+    const bp = C.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.6;
+    const g = C.createGain(); this.env(g, t, 0.003, 0.9 * vol, 0.5);
+    s.connect(bp); bp.connect(g); g.connect(this.sfx); s.connect(this.verb); s.start(t); s.stop(t + 0.7);
+    this.thud(1);
+  }
   click() { if (!this.ctx) return; const C = this.ctx, t = C.currentTime; const o = C.createOscillator(); o.type = 'square'; o.frequency.value = 1800; const g = C.createGain(); this.env(g, t, 0.001, 0.15, 0.03); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + 0.05); }
   reload() { if (!this.ctx) return; for (let i = 0; i < 6; i++) setTimeout(() => this.click(), 120 + i * 140); }
   step(vol = 0.12, surface = 0) {
