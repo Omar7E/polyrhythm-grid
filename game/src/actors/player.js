@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Humanoid, OUTFITS } from './humanoid.js';
+import { Humanoid, OUTFITS } from './character.js';
 import { G, groundAt, isDeep } from '../state.js';
 import { resolve, rayBoxes } from '../world/colliders.js';
 import { heightAt, placeAt } from '../world/terrain.js';
@@ -11,7 +11,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _ray = new THREE.Ray()
 
 export class Player {
   constructor() {
-    this.h = new Humanoid('drifter', { seed: 1899, skin: 0xc8946c, facial: 3, hair: 0x2a1c10 });
+    this.h = new Humanoid('drifter', { seed: 1899, skin: 0xc8946c, facial: 0, hair: 0x2a1c10, skinIdx: 1, silenced: true, height: 1.0 });
     this.root = this.h.root;
     G.scene.add(this.root);
     const c = PLACES.camp;

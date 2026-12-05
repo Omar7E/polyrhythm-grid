@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { G } from './state.js';
-import { OUTFITS } from './actors/humanoid.js';
+import { OUTFITS } from './actors/character.js';
 import { zoneAt, PLACES, WORLD_HALF, ZONES } from './world/layout.js';
 import { field, SEG } from './world/terrain.js';
 import { query } from './world/colliders.js';

@@ -6,6 +6,7 @@ import { buildVegetation, GrassField, windUniforms } from './world/vegetation.js
 import { makeMaterials, buildSettlements, updateSettlementLights, DYNAMIC, INTERACTABLES } from './world/settlements.js';
 import { PLACES, zoneAt } from './world/layout.js';
 import { spawnPopulation } from './actors/npc.js';
+import { loadCharacterModels, Humanoid } from './actors/character.js';
 import { spawnWildlife, Horse } from './actors/animals.js';
 import { Player } from './actors/player.js';
 import { ContractSystem } from './contracts.js';
@@ -81,7 +82,8 @@ async function boot() {
   await step(0.7, 'Building Deadwater…');
   M = makeMaterials(tex);
   buildSettlements(scene, M);
-  await step(0.8, 'Waking the townsfolk…');
+  await step(0.8, 'Casting the townsfolk…');
+  try { await loadCharacterModels('models/'); } catch (e) { console.warn('character models failed, using procedural bodies', e); }
   G.fx = new FX(scene);
   G.hud = null;
   spawnPopulation();
@@ -340,6 +342,6 @@ function updateHeat(dt) {
 }
 
 // debug hook for automated screenshots
-window.__pl = { G, startGame, applyQuality, THREE, TUNE: G_TUNE };
+window.__pl = { G, startGame, applyQuality, THREE, TUNE: G_TUNE, Humanoid };
 
 boot().catch((e) => { console.error(e); loadMsg.textContent = 'Error: ' + e.message; });

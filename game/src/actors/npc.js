@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Humanoid } from './humanoid.js';
+import { Humanoid } from './character.js';
 import { G, groundAt, isDeep } from '../state.js';
 import { resolve, losBlocked } from '../world/colliders.js';
 import { SPOTS } from '../world/settlements.js';
@@ -117,7 +117,11 @@ export class NPC {
     if (this.percT <= 0 && !this.inside) { this.percT = far ? 1 : 0.12; this.perceive(far ? 1 : 0.12); }
     this.think(dt, hour);
     this.move(dt, far);
-    if (!far) { this.h.update(dt); }
+    if (!far) {
+      this.h.lodInterval = this.dist > 70 ? 0.12 : this.dist > 35 ? 0.04 : 0;
+      this.h.setShadows?.(this.dist < 50);
+      this.h.update(dt);
+    }
   }
 
   updateBody(dt) {
