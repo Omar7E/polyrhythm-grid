@@ -71,7 +71,7 @@ async function loadTextures() {
 let post, grass, input, M;
 
 async function boot() {
-  await step(0.05, 'Fetching surveyor\'s plates…');
+  await step(0.05, 'Loading textures…');
   const tex = await loadTextures();
   await step(0.38, 'Raising the mountains…');
   buildField();
@@ -233,7 +233,7 @@ function startGame() {
   input.enabled = true;
   input.lock();
   if (!store.get('pl_save')) {
-    setTimeout(() => G.hud.banner('The Pale Ledger', 'San Ysidro Valley, 1899'), 600);
+    setTimeout(() => G.hud.banner('Pale Ledger', 'Ysidro County · Present Day'), 600);
     setTimeout(() => G.hud.toast('The Ledger', 'Four names. Four fees. Open the Ledger with [J] to choose your first contract.'), 2500);
     setTimeout(() => G.hud.toast('Juniper', 'Your horse waits by camp. [E] to mount, [H] to whistle.'), 7000);
   }
@@ -256,7 +256,7 @@ function togglePanel(id, open) {
 addEventListener('keydown', (e) => {
   if (!G.started) return;
   if (e.code === 'Tab') e.preventDefault();
-  if (e.code === 'KeyV' && G.started) { const on = G.speech.toggle(); G.hud.toast('Voices', on ? 'Spoken dialogue on' : 'Spoken dialogue off (subtitles only)'); }
+  if (e.code === 'KeyN' && G.started) { const on = G.speech.toggle(); G.hud.toast('Voices', on ? 'Spoken dialogue on' : 'Spoken dialogue off (subtitles only)'); }
   if (e.code === 'KeyJ') togglePanel('#ledger', () => G.hud.openLedger());
   else if (e.code === 'KeyM') togglePanel('#map', () => G.hud.openMap());
   else if (e.code === 'Escape' || e.code === 'KeyP') {

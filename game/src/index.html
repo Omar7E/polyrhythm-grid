@@ -6,9 +6,9 @@
 <title>Pale Ledger</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root { --gold:#d8b46a; --ink:#e9dfc8; --dim:#a89a80; --red:#c8402c; --panel:rgba(14,11,8,.72); --line:rgba(216,180,106,.35); }
+:root { --gold:#e8443a; --ink:#f2f2f0; --dim:#a4a6aa; --red:#e8443a; --panel:rgba(8,9,11,.78); --line:rgba(255,255,255,.22); }
 * { box-sizing:border-box; }
-html,body { margin:0; height:100%; overflow:hidden; background:#000; color:var(--ink); font-family:'IM Fell English', Georgia, serif; user-select:none; }
+html,body { margin:0; height:100%; overflow:hidden; background:#000; color:var(--ink); font-family:'Helvetica Neue', Arial, sans-serif; user-select:none; }
 canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
 .hidden { display:none !important; }
 .ui { position:fixed; pointer-events:none; z-index:5; }
@@ -17,7 +17,7 @@ canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
 
 /* Objective */
 #objective { top:22px; left:26px; max-width:360px; text-shadow:0 1px 3px #000; }
-#objective .ctitle { font-family:'Rye', serif; font-size:20px; color:var(--gold); margin:2px 0 6px; }
+#objective .ctitle { font-family:'Oswald', sans-serif; font-weight:600; text-transform:uppercase; letter-spacing:.06em; font-size:21px; color:var(--gold); margin:2px 0 6px; }
 #objective .line { font-size:16px; line-height:1.35; display:flex; gap:8px; align-items:flex-start; }
 #objective .line::before { content:'◆'; color:var(--gold); font-size:9px; margin-top:6px; }
 #objective .line.done { color:var(--dim); text-decoration:line-through; }
@@ -94,7 +94,7 @@ canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
 /* Full-screen panels */
 .screen { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, rgba(10,8,5,.55), rgba(0,0,0,.85)); }
 .sheet { width:min(920px, 92vw); max-height:86vh; overflow:auto; padding:30px 36px; }
-.sheet h2 { font-family:'Rye'; color:var(--gold); font-weight:400; font-size:34px; margin:0 0 4px; }
+.sheet h2 { font-family:'Oswald'; text-transform:uppercase; letter-spacing:.05em; font-weight:600; color:var(--gold); font-weight:400; font-size:34px; margin:0 0 4px; }
 .sheet .sub { color:var(--dim); font-style:italic; margin-bottom:18px; }
 .btn { pointer-events:auto; cursor:pointer; font-family:'Oswald'; letter-spacing:.2em; text-transform:uppercase; font-size:15px; color:var(--ink); background:rgba(0,0,0,.35); border:1px solid var(--line); padding:10px 22px; transition:.15s; }
 .btn:hover { background:rgba(216,180,106,.18); border-color:var(--gold); color:#fff; }
@@ -103,7 +103,7 @@ canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
 /* Title */
 #title { z-index:30; background:linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,0) 70%); justify-content:flex-start; }
 #title .inner { margin-left:8vw; max-width:520px; }
-#title h1 { font-family:'Rye'; font-weight:400; font-size:clamp(48px, 7vw, 96px); margin:0; color:#efe2c2; letter-spacing:.04em; line-height:.95; text-shadow:0 4px 24px rgba(0,0,0,.7); }
+#title h1 { font-family:'Oswald'; font-weight:600; text-transform:uppercase; font-size:clamp(48px, 7vw, 96px); margin:0; color:#efe2c2; letter-spacing:.04em; line-height:.95; text-shadow:0 4px 24px rgba(0,0,0,.7); }
 #title .tag { font-size:22px; font-style:italic; color:var(--gold); margin:10px 0 4px; }
 #title .era { font-family:'Oswald'; letter-spacing:.4em; font-size:13px; color:var(--dim); text-transform:uppercase; }
 #title .menu { display:flex; flex-direction:column; gap:10px; margin-top:36px; align-items:flex-start; }
@@ -174,7 +174,7 @@ canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
 
 <div id="title" class="screen">
   <div class="inner">
-    <div class="era">San Ysidro Valley · 1899</div>
+    <div class="era">Meridian County · Present Day</div>
     <h1>Pale<br>Ledger</h1>
     <div class="tag">Every soul in the valley has a price.</div>
     <div id="loading"><div class="bar"><i></i></div><div id="loadmsg">Surveying the valley…</div></div>
@@ -188,14 +188,14 @@ canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
       <div><b>WASD</b> Move</div><div><b>Shift</b> Sprint</div><div><b>C</b> Sneak</div><div><b>Space</b> Jump</div>
       <div><b>Mouse</b> Look</div><div><b>RMB</b> Aim</div><div><b>LMB</b> Shoot</div><div><b>R</b> Reload</div>
       <div><b>E</b> Interact</div><div><b>Q</b> Subdue</div><div><b>X</b> Knife kill</div><div><b>F</b> Take disguise</div>
-      <div><b>G</b> Carry / drop body</div><div><b>Tab</b> Instinct</div><div><b>H</b> Whistle horse</div><div><b>T</b> (hold) Pass time</div>
-      <div><b>J</b> Ledger</div><div><b>M</b> Map</div><div><b>Esc / P</b> Pause</div><div><b>1</b> Drink tonic</div><div><b>V</b> Camera side</div>
+      <div><b>G</b> Carry / drop body</div><div><b>Tab</b> Instinct</div><div><b>H</b> Whistle horse</div><div><b>E</b> Enter / exit car</div><div><b>T</b> (hold) Pass time</div>
+      <div><b>J</b> Journal</div><div><b>M</b> Map</div><div><b>Esc / P</b> Pause</div><div><b>1</b> Painkillers</div><div><b>N</b> Voices on/off</div><div><b>V</b> Camera side</div>
     </div>
   </div>
 </div>
 
 <div id="ledger" class="screen hidden"><div class="sheet panel">
-  <h2>The Ledger</h2><div class="sub">Names written in another man's hand. Choose one to pursue.</div>
+  <h2>Journal</h2><div class="sub">Story, jobs and bounties. Click one to track it.</div>
   <div class="contracts"></div>
   <div style="margin-top:20px;text-align:right"><button class="btn" data-close>Close [J]</button></div>
 </div></div>
@@ -214,7 +214,7 @@ canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
 </div></div>
 
 <div id="pause" class="screen hidden"><div class="sheet panel" style="width:min(420px,92vw);text-align:center">
-  <h2>Paused</h2><div class="sub">The valley waits.</div>
+  <h2>Paused</h2><div class="sub">Meridian County waits.</div>
   <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
     <button class="btn primary" id="bResume">Resume</button>
     <button class="btn" id="bSave">Save Game</button>

@@ -6,25 +6,25 @@ import { PLACES } from './world/layout.js';
 export const CONTRACTS = [
   {
     id: 'brennick', title: 'Tin Star Rot', target: 'Hale Brennick', place: 'Deadwater', at: PLACES.deadwater, pay: 450,
-    brief: 'A deputy who sells the town to Blackrock: tip-offs, ledgers, the odd body in the river. The county won\'t act. Someone else will.',
-    intel: ['Drinks coffee in the sheriff\'s back yard around 9 AM.', 'The yard is off limits to anyone without a badge.', 'Doc Halloway sells oleander tincture.'],
+    brief: 'A sheriff\'s deputy who sells Ysidro County to the Blackrock militia: raid tip-offs, missing evidence, the odd body in the river. Internal Affairs looked away. We won\'t.',
+    intel: ['Drinks coffee in the station\'s back yard around 9 AM.', 'The yard is off limits to anyone without a badge.', 'Doc Halloway at the clinic sells oleander extract.'],
     opp: { spot: 'coffee', label: 'Poison the coffee pot', need: 'poison', pos: () => SPOTS.coffeePot, verb: 'poisoned the coffee' },
   },
   {
     id: 'vane', title: 'Cattle & Blood', target: 'Cyrus Vane', place: 'Ridgemont Ranch', at: PLACES.ranch, pay: 600,
-    brief: 'The valley\'s richest man hangs homesteaders from his own fence posts and calls it business. His water rights are worth a fortune to the right buyer.',
+    brief: 'Agribusiness baron. Farmers who refuse to sell to him have a way of losing barns, then sons. His water rights are worth a fortune to a buyer in the city.',
     intel: ['Inspects the barn hayloft around 3 PM.', 'The homestead is fenced: ranch hands only.', 'Foreman Kessler knows every hand by sight.'],
     opp: { spot: 'barnDoor', label: 'Loosen the hayloft pulley', pos: () => ({ x: SPOTS.hayloft.x, y: null, z: SPOTS.hayloft.z }), verb: 'rigged the pulley' },
   },
   {
     id: 'mercer', title: 'The Crow\'s Nest', target: 'Silas "Crow" Mercer', place: 'Blackrock Camp', at: PLACES.blackrock, pay: 800,
-    brief: 'Stage robber, killer, and the hand behind half the graves at Hollow Creek. His camp shoots strangers on sight.',
-    intel: ['Holds court by the campfire from 7 PM.', 'Keeps a crate of dynamite beside the fire.', 'Anyone without a Blackrock bandana is shot on sight.'],
-    opp: { spot: 'gangFire', label: 'Set a slow fuse on the dynamite', pos: () => SPOTS.dynamite, verb: 'lit a slow fuse' },
+    brief: 'Leader of the Blackrock militia: meth, stolen rifles, highway robbery, and half the graves at Hollow Creek. His camp shoots strangers on sight.',
+    intel: ['Holds court by the campfire from 7 PM.', 'Keeps a crate of mining explosives beside the fire.', 'Anyone without the Blackrock patch is shot on sight.'],
+    opp: { spot: 'gangFire', label: 'Set a timer on the explosives', pos: () => SPOTS.dynamite, verb: 'set the timer' },
   },
   {
-    id: 'pike', title: 'Sins of the Shepherd', target: 'Rev. Josiah Pike', place: 'Hollow Creek', at: PLACES.chapel, pay: 500,
-    brief: 'A preacher who launders Blackrock\'s blood money through the collection plate, and buries the witnesses himself.',
+    id: 'pike', title: 'Sins of the Shepherd', target: 'Pastor Josiah Pike', place: 'Hollow Creek', at: PLACES.chapel, pay: 500,
+    brief: 'A televangelist who launders Blackrock\'s money through his online ministry, and buries the witnesses himself.',
     intel: ['Rings the chapel bell himself at noon, standing beneath the steeple.', 'The bell yoke can be reached from the sacristy.', 'Old Amos the caretaker keeps the sacristy.'],
     opp: { spot: 'chapelDoor', label: 'Loosen the bell yoke', pos: () => SPOTS.sacristy, verb: 'loosened the bell yoke' },
   },
@@ -87,7 +87,7 @@ export class ContractSystem {
     if (npc.target) {
       this.killed[npc.target] = true;
       this.stats.accident = !!opts.accident;
-      this.stats.method = opts.accident ? 'Accident' : opts.weapon === 'knife' ? 'Knife' : opts.headshot ? 'Headshot' : opts.weapon === 'gun' ? 'Revolver' : 'Other';
+      this.stats.method = opts.accident ? 'Accident' : opts.weapon === 'knife' ? 'Knife' : opts.headshot ? 'Headshot' : opts.weapon === 'gun' ? 'Pistol' : 'Other';
       const c = CONTRACTS.find((k) => k.id === npc.target);
       G.hud.toast('Target eliminated', `${c.target} is dead${opts.accident ? '. A tragic accident.' : '.'}`);
       G.hud.banner('Target Eliminated', c.target);
@@ -162,11 +162,11 @@ export class ContractSystem {
     this.done[c.id] = true;
     const s = this.stats;
     const sa = s.bodiesFound === 0 && s.spotted === 0 && s.nonTargetKills === 0;
-    let rank = 'Butcher of San Ysidro';
+    let rank = 'Butcher of Ysidro County';
     if (sa && s.disguises === 0) rank = 'Ghost of the Valley';
     else if (sa) rank = 'Silent Assassin';
     else if (s.nonTargetKills === 0 && s.spotted <= 1) rank = 'Professional';
-    else if (s.nonTargetKills <= 3) rank = 'Gunslinger';
+    else if (s.nonTargetKills <= 3) rank = 'Loose Cannon';
     let pay = c.pay;
     const rows = [['Contract fee', `$${c.pay}`]];
     if (s.accident) { rows.push(['Accident bonus', `+$${Math.round(c.pay * 0.25)}`]); pay += Math.round(c.pay * 0.25); }

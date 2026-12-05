@@ -355,21 +355,21 @@ export function buildSettlements(scene, M) {
   const north = Math.PI; // building front faces -z (toward street)
   const south = 0; // front faces +z
   const nb = [
-    { x: -6, w: 16, d: 14, h: 6.6, floors: 2, sign: 'SALOON', sub: 'The Gilded Spur', tint: M.paintMustard, id: 'saloon' },
-    { x: 13, w: 12, d: 12, h: 6.6, floors: 2, sign: 'HOTEL', sub: 'Rooms  25¢', tint: M.paintTeal, id: 'hotel' },
-    { x: -24, w: 10, d: 11, h: 4.4, sign: 'BANK', sub: 'Est. 1881', tint: M.sidingGrey, id: 'bank' },
-    { x: 30, w: 12, d: 12, h: 4.6, sign: 'GENERAL STORE', sub: 'Dry Goods · Ammunition', tint: M.siding, id: 'store' },
+    { x: -6, w: 16, d: 14, h: 6.6, floors: 2, sign: 'BAR & GRILL', sub: 'The Gilded Spur', tint: M.paintMustard, id: 'saloon' },
+    { x: 13, w: 12, d: 12, h: 6.6, floors: 2, sign: 'MOTEL', sub: 'Vacancy · Free WiFi', tint: M.paintTeal, id: 'hotel' },
+    { x: -24, w: 10, d: 11, h: 4.4, sign: 'BANK', sub: 'Ysidro Savings', tint: M.sidingGrey, id: 'bank' },
+    { x: 30, w: 12, d: 12, h: 4.6, sign: 'GENERAL STORE', sub: 'Groceries · Hardware', tint: M.siding, id: 'store' },
     { x: -40, w: 8, d: 10, h: 4.0, sign: 'BARBER', tint: M.paintWhite, id: 'barber' },
-    { x: 45, w: 8, d: 10, h: 4.0, sign: 'TELEGRAPH', tint: M.siding, id: 'telegraph' },
-    { x: 59, w: 10, d: 11, h: 4.2, sign: 'GUNSMITH', tint: M.sidingGrey, id: 'gunsmith' },
+    { x: 45, w: 8, d: 10, h: 4.0, sign: 'POST OFFICE', tint: M.siding, id: 'telegraph' },
+    { x: 59, w: 10, d: 11, h: 4.2, sign: 'GUNS & AMMO', tint: M.sidingGrey, id: 'gunsmith' },
   ];
   const sb = [
-    { x: -24, w: 12, d: 12, h: 4.6, sign: 'SHERIFF', sub: 'County Jail', tint: M.sidingGrey, id: 'sheriff' },
-    { x: -6, w: 10, d: 11, h: 4.2, sign: 'DOCTOR', sub: 'Physician & Surgeon', tint: M.paintWhite, id: 'doctor' },
-    { x: 9, w: 9, d: 10, h: 4.0, sign: 'UNDERTAKER', tint: M.siding, id: 'undertaker' },
-    { x: 24, w: 11, d: 11, h: 4.2, sign: 'CAFE', sub: 'Hot Meals', tint: M.paintTeal, id: 'cafe' },
-    { x: 40, w: 9, d: 10, h: 4.0, sign: 'ASSAY OFFICE', tint: M.sidingRed, id: 'assay' },
-    { x: -42, w: 9, d: 10, h: 4.0, sign: 'LAND OFFICE', tint: M.siding, id: 'land' },
+    { x: -24, w: 12, d: 12, h: 4.6, sign: 'SHERIFF', sub: 'Ysidro County', tint: M.sidingGrey, id: 'sheriff' },
+    { x: -6, w: 10, d: 11, h: 4.2, sign: 'CLINIC', sub: 'Urgent Care', tint: M.paintWhite, id: 'doctor' },
+    { x: 9, w: 9, d: 10, h: 4.0, sign: 'FUNERAL HOME', tint: M.siding, id: 'undertaker' },
+    { x: 24, w: 11, d: 11, h: 4.2, sign: 'DINER', sub: 'Pie · Coffee', tint: M.paintTeal, id: 'cafe' },
+    { x: 40, w: 9, d: 10, h: 4.0, sign: 'PHARMACY', tint: M.sidingRed, id: 'assay' },
+    { x: -42, w: 9, d: 10, h: 4.0, sign: 'REALTY', tint: M.siding, id: 'land' },
   ];
   const TZ = 13;
   for (const b of nb) { falseFront(batch, M, { ...b, z: TZ, rot: north }); SPOTS[b.id] = { x: b.x + 0.8, z: TZ - 1.6, rot: Math.PI }; SPOTS[b.id + '_bench'] = { x: b.x + b.w / 2 - 2.2, z: TZ - 0.95, rot: Math.PI, sit: true }; }

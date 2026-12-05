@@ -134,7 +134,7 @@ export class HUD {
     // bars & ammo
     el.hp.style.width = `${P.hp}%`; el.st.style.width = `${(P.mounted ? G.horse.stamina : P.stamina) * 100}%`;
     el.ammo.querySelector('.cyl').textContent = '●'.repeat(P.ammo) + '○'.repeat(6 - P.ammo);
-    el.ammo.querySelector('.res').textContent = `${P.reloadT > 0 ? 'Reloading… ' : ''}${P.reserve} rounds · Tonic ×${G.tonics} [1] · Pelts ${G.pelts}${G.poison ? ' · Poison ×' + G.poison : ''}`;
+    el.ammo.querySelector('.res').textContent = `${P.reloadT > 0 ? 'Reloading… ' : ''}${P.reserve} rounds · Painkillers ×${G.tonics} [1] · Hides ${G.pelts}${G.poison ? ' · Poison ×' + G.poison : ''}`;
     el.cross.classList.toggle('hidden', !P.aiming);
     // prompts
     const ph = P.prompts.map((p) => `<div class="prompt"><b>${p.k}</b>${p.t}</div>`).join('');
@@ -333,9 +333,9 @@ export class HUD {
 
   openShop(kind) {
     const defs = {
-      store: { title: 'Dawson\'s General Store', sub: 'Dry goods, ammunition & sundries', items: [['Revolver cartridges ×12', 4, () => (G.player.reserve += 12)], ['Snake-oil tonic', 8, () => G.tonics++], [`Sell deer pelts (×${G.pelts})`, -9 * G.pelts, () => (G.pelts = 0)]] },
-      doctor: { title: 'Dr. Halloway, Physician', sub: '"Medicinal" preparations', items: [['Oleander tincture (poison)', 25, () => G.poison++], ['Laudanum tonic', 10, () => G.tonics++]] },
-      gunsmith: { title: 'Grant & Son Gunsmiths', sub: 'Cartridges by the box', items: [['Revolver cartridges ×24', 7, () => (G.player.reserve += 24)], ['Revolver cartridges ×60', 15, () => (G.player.reserve += 60)]] },
+      store: { title: 'Dawson\'s General Store', sub: 'Groceries, hardware & ammunition', items: [['9mm rounds ×12', 4, () => (G.player.reserve += 12)], ['Painkillers', 8, () => G.tonics++], [`Sell deer hides (×${G.pelts})`, -9 * G.pelts, () => (G.pelts = 0)]] },
+      doctor: { title: 'Halloway Urgent Care', sub: 'No questions asked, cash only', items: [['Oleander extract (poison)', 25, () => G.poison++], ['Painkillers', 10, () => G.tonics++]] },
+      gunsmith: { title: 'Grant & Son Guns & Ammo', sub: 'Background checks pending', items: [['9mm rounds ×24', 7, () => (G.player.reserve += 24)], ['9mm rounds ×60', 15, () => (G.player.reserve += 60)]] },
     };
     const d = defs[kind];
     $('#shop h2').textContent = d.title; $('#shop .sub').textContent = d.sub;
