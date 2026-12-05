@@ -52,7 +52,7 @@ You need Godot 4.7 (the Compatibility renderer, so it runs on WebGL 2 and older 
 cd godot
 godot --import                 # first time: imports the art
 godot res://scenes/main.tscn   # play
-./tools/export_web.sh          # web build in build/web (wasm gzipped, see tools/web_post.py)
+./tools/export_web.sh          # web build in build/web (wasm and pck shipped as gzipped base64 text, see tools/web_post.py)
 ```
 
 `tools/export_web.sh` needs the Godot web export templates. The web export only packs the assets the game actually loads. That list lives in `export_presets.cfg`. Regenerate it with `godot --headless res://tools/deps.tscn`, which writes `build/used.txt`.
