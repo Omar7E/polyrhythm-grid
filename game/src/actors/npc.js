@@ -103,6 +103,7 @@ export class NPC {
   say(text, force = false) {
     if (!force && this.dist > 14) return;
     G.hud?.subtitle(this.name, text);
+    G.speech?.say(this, text, { force });
   }
 
   // ---------------- update ----------------

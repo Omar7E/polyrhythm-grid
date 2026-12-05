@@ -7,6 +7,7 @@ import { makeMaterials, buildSettlements, updateSettlementLights, DYNAMIC, INTER
 import { PLACES, zoneAt } from './world/layout.js';
 import { spawnPopulation } from './actors/npc.js';
 import { loadCharacterModels, Humanoid } from './actors/character.js';
+import { Speech } from './speech.js';
 import { spawnWildlife, Horse } from './actors/animals.js';
 import { Player } from './actors/player.js';
 import { ContractSystem } from './contracts.js';
@@ -95,6 +96,7 @@ async function boot() {
   await step(0.9, 'Inking the ledger…');
   G.hud = new HUD();
   G.audio = new AudioEngine();
+  G.speech = new Speech();
   post = createPost(renderer, scene, camera);
   G.post = post;
   registerInteractables();
@@ -248,6 +250,7 @@ function togglePanel(id, open) {
 addEventListener('keydown', (e) => {
   if (!G.started) return;
   if (e.code === 'Tab') e.preventDefault();
+  if (e.code === 'KeyV' && G.started) { const on = G.speech.toggle(); G.hud.toast('Voices', on ? 'Spoken dialogue on' : 'Spoken dialogue off (subtitles only)'); }
   if (e.code === 'KeyJ') togglePanel('#ledger', () => G.hud.openLedger());
   else if (e.code === 'KeyM') togglePanel('#map', () => G.hud.openMap());
   else if (e.code === 'Escape' || e.code === 'KeyP') {

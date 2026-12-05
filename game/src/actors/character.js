@@ -119,7 +119,8 @@ function tPose(scene) {
 export async function loadCharacterModels(base = 'models/') {
   const loader = new GLTFLoader();
   const get = (f) => loader.loadAsync(base + f);
-  const [man, woman, soldier, xbot] = await Promise.all([get('readyplayer.me.glb'), get('Michelle.glb'), get('Soldier.glb'), get('Xbot.glb')]);
+  const [man, woman, soldier, xbot, horse] = await Promise.all([get('readyplayer.me.glb'), get('Michelle.glb'), get('Soldier.glb'), get('Xbot.glb'), get('Horse.glb').catch(() => null)]);
+  if (horse) A.horse = { scene: horse.scene, clip: horse.animations[0] };
   A.proto = { man: man.scene, woman: woman.scene, soldier: soldier.scene };
   A.clips = {};
   const want = ['idle', 'walk', 'run', 'sneak_pose', 'agree', 'headShake'];
@@ -147,6 +148,7 @@ export async function loadCharacterModels(base = 'models/') {
   return A;
 }
 export const modelsReady = () => A.ready;
+export const assets = A;
 
 // ---------------------------------------------------------------- bone helpers
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();

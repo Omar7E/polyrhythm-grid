@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Quadruped } from './quadruped.js';
+import { HorseModel, horseModelReady } from './horsemodel.js';
 import { G, groundAt, isDeep } from '../state.js';
 import { resolve } from '../world/colliders.js';
 import { slopeAt, heightAt, placeAt } from '../world/terrain.js';
@@ -9,7 +10,7 @@ import { angleDiff, clamp, damp, mulberry32 } from '../util.js';
 // ---------------- The player's horse ----------------
 export class Horse {
   constructor(x, z) {
-    this.q = new Quadruped('horse', { saddle: true, color: 0x5a3a22, mane: 0x1a1410 });
+    this.q = horseModelReady() ? new HorseModel({ tint: 0x9a7a62 }) : new Quadruped('horse', { saddle: true, color: 0x5a3a22, mane: 0x1a1410 });
     this.root = this.q.root;
     G.scene.add(this.root);
     this.pos = new THREE.Vector3(x, groundAt(x, z), z);
