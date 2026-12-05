@@ -16,13 +16,19 @@ import { Input } from './input.js';
 import { createPost } from './render/post.js';
 
 const $ = (s) => document.querySelector(s);
+// Storage can be unavailable (private mode, sandboxed embeds): never let it break the game.
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
 const params = new URLSearchParams(location.search);
 const QUALITY = {
   low: { pr: 0.75, shadow: 1024, grass: 0.45, bloom: false },
   med: { pr: 1, shadow: 2048, grass: 0.75, bloom: true },
   high: { pr: Math.min(devicePixelRatio, 1.5), shadow: 4096, grass: 1, bloom: true },
 };
-let quality = params.get('q') || localStorage.getItem('pl_quality') || 'med';
+let quality = params.get('q') || store.get('pl_quality') || 'med';
 
 const loadBar = $('#loading .bar i'), loadMsg = $('#loadmsg');
 const step = async (p, msg) => { loadBar.style.width = `${p * 100}%`; loadMsg.textContent = msg; await new Promise((r) => setTimeout(r, 16)); };
@@ -102,7 +108,7 @@ async function boot() {
   $('#loading').classList.add('hidden');
   $('.menu').classList.remove('hidden');
   $('.quality').classList.remove('hidden');
-  $('#bContinue').textContent = localStorage.getItem('pl_save') ? 'Continue' : 'Ride Out';
+  $('#bContinue').textContent = store.get('pl_save') ? 'Continue' : 'Ride Out';
   markQuality();
   requestAnimationFrame(frame);
   setTimeout(() => fadeTo(0), 100);
@@ -111,7 +117,7 @@ async function boot() {
 
 function markQuality() { document.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('primary', b.dataset.q === quality)); }
 function applyQuality(q) {
-  quality = q; localStorage.setItem('pl_quality', q);
+  quality = q; store.set('pl_quality', q);
   const Q = QUALITY[q];
   G.sky.sun.shadow.mapSize.set(Q.shadow, Q.shadow);
   if (G.sky.sun.shadow.map) { G.sky.sun.shadow.map.dispose(); G.sky.sun.shadow.map = null; }
@@ -144,12 +150,12 @@ G.closePanel = () => { if (G.started) { G.paused = false; input.lock(); } };
 G.save = () => {
   const P = G.player;
   const data = { money: G.money, pelts: G.pelts, poison: G.poison, tonics: G.tonics, done: G.contracts.done, time: G.sky.time, day: G.sky.day, reserve: P.reserve, disguise: P.disguise, pos: [P.pos.x, P.pos.z] };
-  localStorage.setItem('pl_save', JSON.stringify(data));
+  store.set('pl_save', JSON.stringify(data));
   G.hud?.toast('Journal', 'Progress saved.');
 };
 function load() {
   try {
-    const d = JSON.parse(localStorage.getItem('pl_save') || 'null');
+    const d = JSON.parse(store.get('pl_save') || 'null');
     if (!d) return false;
     Object.assign(G, { money: d.money, pelts: d.pelts, poison: d.poison, tonics: d.tonics });
     G.contracts.done = d.done || {};
@@ -159,7 +165,7 @@ function load() {
     return true;
   } catch (e) { return false; }
 }
-function newGame() { localStorage.removeItem('pl_save'); location.reload(); }
+function newGame() { store.del('pl_save'); location.reload(); }
 
 G.respawn = () => {
   fadeTo(1, () => {
@@ -216,7 +222,7 @@ function startGame() {
   G.started = true; G.paused = false;
   input.enabled = true;
   input.lock();
-  if (!localStorage.getItem('pl_save')) {
+  if (!store.get('pl_save')) {
     setTimeout(() => G.hud.banner('The Pale Ledger', 'San Ysidro Valley, 1899'), 600);
     setTimeout(() => G.hud.toast('The Ledger', 'Four names. Four fees. Open the Ledger with [J] to choose your first contract.'), 2500);
     setTimeout(() => G.hud.toast('Juniper', 'Your horse waits by camp. [E] to mount, [H] to whistle.'), 7000);
