@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pale Ledger</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root { --gold:#d8b46a; --ink:#e9dfc8; --dim:#a89a80; --red:#c8402c; --panel:rgba(14,11,8,.72); --line:rgba(216,180,106,.35); }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; overflow:hidden; background:#000; color:var(--ink); font-family:'IM Fell English', Georgia, serif; user-select:none; }
+canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+.hidden { display:none !important; }
+.ui { position:fixed; pointer-events:none; z-index:5; }
+.label { font-family:'Oswald', 'Arial Narrow', sans-serif; letter-spacing:.14em; text-transform:uppercase; font-size:12px; color:var(--dim); }
+.panel { background:linear-gradient(180deg, rgba(20,16,11,.82), rgba(10,8,6,.78)); border:1px solid var(--line); box-shadow:0 10px 40px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.6); }
+
+/* Objective */
+#objective { top:22px; left:26px; max-width:360px; text-shadow:0 1px 3px #000; }
+#objective .ctitle { font-family:'Rye', serif; font-size:20px; color:var(--gold); margin:2px 0 6px; }
+#objective .line { font-size:16px; line-height:1.35; display:flex; gap:8px; align-items:flex-start; }
+#objective .line::before { content:'◆'; color:var(--gold); font-size:9px; margin-top:6px; }
+#objective .line.done { color:var(--dim); text-decoration:line-through; }
+
+/* Compass */
+#compass { top:16px; left:50%; transform:translateX(-50%); width:520px; height:34px; overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image:linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+#compass .strip { position:absolute; top:0; height:34px; left:0; width:100%; }
+#compass .tick { position:absolute; top:22px; width:1px; height:8px; background:rgba(233,223,200,.5); }
+#compass .card { position:absolute; top:2px; transform:translateX(-50%); font-family:'Oswald'; font-size:15px; color:var(--ink); text-shadow:0 1px 2px #000; }
+#compass .mk { position:absolute; top:4px; transform:translateX(-50%); font-size:14px; text-shadow:0 0 4px #000; }
+#compass::after { content:''; position:absolute; left:50%; bottom:0; border:6px solid transparent; border-bottom-color:var(--gold); transform:translateX(-50%); }
+
+/* Clock & money */
+#topright { top:20px; right:26px; text-align:right; text-shadow:0 1px 3px #000; }
+#clock { font-family:'Oswald'; font-size:22px; letter-spacing:.06em; }
+#day { font-size:14px; color:var(--dim); }
+#money { font-family:'Oswald'; font-size:20px; color:var(--gold); margin-top:6px; }
+#wanted { margin-top:6px; font-family:'Oswald'; letter-spacing:.2em; color:var(--red); font-size:15px; min-height:20px; }
+
+/* Minimap */
+#mm { bottom:22px; left:22px; width:210px; height:210px; border-radius:50%; overflow:hidden; border:2px solid rgba(216,180,106,.55); box-shadow:0 0 0 4px rgba(0,0,0,.45), 0 8px 30px rgba(0,0,0,.6); }
+#mm canvas { width:100%; height:100%; }
+#bars { bottom:30px; left:244px; width:170px; }
+.bar { height:6px; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.15); margin-top:6px; position:relative; }
+.bar > i { position:absolute; inset:0; width:100%; background:linear-gradient(90deg,#9a2a1e,#d8503a); }
+.bar.st > i { background:linear-gradient(90deg,#8a7a40,#e8d080); }
+
+/* Status line */
+#status { bottom:28px; left:50%; transform:translateX(-50%); text-align:center; text-shadow:0 1px 4px #000; }
+#disguise { font-family:'Oswald'; font-size:15px; letter-spacing:.18em; text-transform:uppercase; }
+#zone { margin-top:6px; font-family:'Oswald'; font-size:13px; letter-spacing:.2em; text-transform:uppercase; padding:3px 12px; display:inline-block; }
+#zone.restricted { background:rgba(200,150,40,.25); color:#f0c860; border:1px solid rgba(240,200,96,.5); }
+#zone.hostile { background:rgba(200,60,40,.28); color:#ff8a70; border:1px solid rgba(255,120,100,.5); }
+#zone.hidden { background:rgba(60,140,200,.22); color:#9cd0ff; border:1px solid rgba(150,200,255,.4); }
+#zone.compromised { background:rgba(200,60,40,.4); color:#ffb0a0; border:1px solid rgba(255,120,100,.7); }
+
+/* Ammo */
+#ammo { bottom:30px; right:30px; text-align:right; text-shadow:0 1px 3px #000; }
+#ammo .cyl { font-size:20px; letter-spacing:4px; color:var(--gold); }
+#ammo .res { font-family:'Oswald'; font-size:14px; color:var(--dim); }
+
+/* Prompts */
+#prompts { bottom:120px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:6px; }
+.prompt { font-family:'Oswald'; font-size:15px; letter-spacing:.06em; background:rgba(10,8,6,.7); border:1px solid var(--line); padding:5px 12px; }
+.prompt b { display:inline-block; min-width:22px; padding:0 5px; margin-right:8px; border:1px solid var(--gold); color:var(--gold); text-align:center; }
+
+/* Notifications */
+#notify { top:110px; right:26px; width:330px; display:flex; flex-direction:column; gap:8px; align-items:flex-end; }
+.toast { padding:9px 14px; font-size:16px; max-width:330px; animation: tin .35s ease-out; }
+.toast .h { font-family:'Oswald'; letter-spacing:.14em; font-size:12px; color:var(--gold); text-transform:uppercase; }
+@keyframes tin { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:none; } }
+
+/* Subtitles */
+#subs { bottom:180px; left:50%; transform:translateX(-50%); font-size:19px; text-align:center; max-width:760px; text-shadow:0 1px 4px #000, 0 0 12px #000; }
+#subs b { color:var(--gold); font-family:'Oswald'; font-weight:400; letter-spacing:.08em; margin-right:6px; }
+
+/* Crosshair */
+#cross { left:50%; top:50%; width:24px; height:24px; transform:translate(-50%,-50%); }
+#cross::before, #cross::after { content:''; position:absolute; background:rgba(255,255,255,.85); box-shadow:0 0 2px #000; }
+#cross::before { left:11px; top:0; width:2px; height:24px; clip-path: polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%); }
+#cross::after { top:11px; left:0; height:2px; width:24px; clip-path: polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%); }
+#cross.hit::before, #cross.hit::after { background:#ff5a40; }
+
+/* Suspicion markers */
+#marks { inset:0; }
+.mark { position:absolute; transform:translate(-50%,-100%); width:30px; height:30px; }
+.mark svg { width:30px; height:30px; filter: drop-shadow(0 0 3px #000); }
+.tgt { position:absolute; transform:translate(-50%,-100%); font-family:'Oswald'; font-size:12px; letter-spacing:.15em; color:#ff6a50; text-shadow:0 0 4px #000; text-align:center; }
+.tgt::before { content:'▼'; display:block; font-size:16px; }
+.inst { position:absolute; transform:translate(-50%,-50%); width:10px; height:10px; border-radius:50%; border:2px solid #fff; opacity:.8; }
+.inst.law { border-color:#ffd060; } .inst.gang { border-color:#ff6a50; } .inst.ko { border-color:#6ab0ff; background:rgba(106,176,255,.4); }
+
+/* Full-screen panels */
+.screen { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, rgba(10,8,5,.55), rgba(0,0,0,.85)); }
+.sheet { width:min(920px, 92vw); max-height:86vh; overflow:auto; padding:30px 36px; }
+.sheet h2 { font-family:'Rye'; color:var(--gold); font-weight:400; font-size:34px; margin:0 0 4px; }
+.sheet .sub { color:var(--dim); font-style:italic; margin-bottom:18px; }
+.btn { pointer-events:auto; cursor:pointer; font-family:'Oswald'; letter-spacing:.2em; text-transform:uppercase; font-size:15px; color:var(--ink); background:rgba(0,0,0,.35); border:1px solid var(--line); padding:10px 22px; transition:.15s; }
+.btn:hover { background:rgba(216,180,106,.18); border-color:var(--gold); color:#fff; }
+.btn.primary { border-color:var(--gold); color:var(--gold); }
+
+/* Title */
+#title { z-index:30; background:linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,0) 70%); justify-content:flex-start; }
+#title .inner { margin-left:8vw; max-width:520px; }
+#title h1 { font-family:'Rye'; font-weight:400; font-size:clamp(48px, 7vw, 96px); margin:0; color:#efe2c2; letter-spacing:.04em; line-height:.95; text-shadow:0 4px 24px rgba(0,0,0,.7); }
+#title .tag { font-size:22px; font-style:italic; color:var(--gold); margin:10px 0 4px; }
+#title .era { font-family:'Oswald'; letter-spacing:.4em; font-size:13px; color:var(--dim); text-transform:uppercase; }
+#title .menu { display:flex; flex-direction:column; gap:10px; margin-top:36px; align-items:flex-start; }
+#title .menu .btn { min-width:240px; text-align:left; }
+#loading { margin-top:30px; width:320px; }
+#loading .bar { height:3px; } #loading .bar > i { background:var(--gold); width:0; transition:width .2s; }
+#loadmsg { font-family:'Oswald'; letter-spacing:.2em; font-size:12px; color:var(--dim); text-transform:uppercase; margin-top:8px; }
+#controls { margin-top:22px; font-size:15px; color:var(--dim); line-height:1.7; column-count:2; column-gap:30px; }
+#controls b { color:var(--ink); font-family:'Oswald'; font-weight:400; display:inline-block; min-width:70px; }
+.quality { margin-top:18px; display:flex; gap:8px; align-items:center; }
+.quality .btn { padding:6px 12px; font-size:12px; }
+.quality .btn.on { border-color:var(--gold); color:var(--gold); }
+
+/* Ledger */
+.contracts { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; }
+.contract { padding:16px; border:1px solid var(--line); background:rgba(0,0,0,.3); pointer-events:auto; cursor:pointer; position:relative; }
+.contract:hover { border-color:var(--gold); }
+.contract.active { border-color:var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.contract.done { opacity:.55; }
+.contract h3 { font-family:'Rye'; font-weight:400; margin:0; color:var(--ink); font-size:20px; }
+.contract .who { color:var(--gold); font-style:italic; }
+.contract p { margin:8px 0; font-size:15px; line-height:1.4; color:#d8ccb4; }
+.contract .meta { font-family:'Oswald'; letter-spacing:.12em; font-size:12px; color:var(--dim); text-transform:uppercase; }
+.contract .stamp { position:absolute; top:14px; right:14px; font-family:'Rye'; color:var(--red); border:2px solid var(--red); padding:2px 8px; transform:rotate(8deg); font-size:14px; }
+.portrait { float:right; width:70px; height:86px; margin:0 0 6px 12px; border:1px solid var(--line); background:#1a140e; }
+
+/* Map */
+#map canvas { width:min(84vh, 92vw); height:min(84vh, 92vw); border:1px solid var(--line); box-shadow:0 20px 60px #000; }
+#map .legend { position:absolute; bottom:24px; left:50%; transform:translateX(-50%); font-family:'Oswald'; letter-spacing:.12em; font-size:12px; color:var(--dim); text-transform:uppercase; }
+
+/* Rating */
+#rating .rank { font-family:'Rye'; font-size:46px; color:var(--gold); margin:10px 0; }
+#rating table { width:100%; border-collapse:collapse; font-size:17px; }
+#rating td { padding:6px 0; border-bottom:1px solid rgba(216,180,106,.15); }
+#rating td:last-child { text-align:right; font-family:'Oswald'; }
+
+#shop .items { display:flex; flex-direction:column; gap:8px; margin:12px 0 18px; }
+#shop .item { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border:1px solid var(--line); background:rgba(0,0,0,.3); pointer-events:auto; cursor:pointer; font-size:17px; }
+#shop .item:hover { border-color:var(--gold); }
+#shop .item span:last-child { font-family:'Oswald'; color:var(--gold); }
+
+#fade { position:fixed; inset:0; background:#000; z-index:40; pointer-events:none; opacity:1; transition:opacity 1.2s; }
+#banner { top:38%; left:50%; transform:translate(-50%,-50%); text-align:center; z-index:8; opacity:0; transition:opacity .8s; }
+#banner .b1 { font-family:'Rye'; font-size:54px; color:#efe2c2; text-shadow:0 4px 20px #000; }
+#banner .b2 { font-family:'Oswald'; letter-spacing:.4em; color:var(--gold); text-transform:uppercase; font-size:14px; }
+#hint { top:50%; left:50%; transform:translate(-50%,-50%); font-family:'Oswald'; letter-spacing:.2em; color:var(--dim); font-size:13px; text-transform:uppercase; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="objective" class="ui"></div>
+  <div id="compass" class="ui"><div class="strip"></div></div>
+  <div id="topright" class="ui"><div id="clock">7:00 AM</div><div id="day">Day 1 · Clear</div><div id="money">$0.00</div><div id="wanted"></div></div>
+  <div id="mm" class="ui"><canvas width="420" height="420"></canvas></div>
+  <div id="bars" class="ui"><div class="label">Health</div><div class="bar hp"><i></i></div><div class="label" style="margin-top:8px">Stamina</div><div class="bar st"><i></i></div></div>
+  <div id="status" class="ui"><div id="disguise"></div><div id="zone" class="hidden"></div></div>
+  <div id="ammo" class="ui"><div class="cyl"></div><div class="res"></div></div>
+  <div id="prompts" class="ui"></div>
+  <div id="notify" class="ui"></div>
+  <div id="subs" class="ui"></div>
+  <div id="cross" class="ui hidden"></div>
+  <div id="marks" class="ui"></div>
+  <div id="banner" class="ui"><div class="b1"></div><div class="b2"></div></div>
+  <div id="hint" class="ui hidden">Click to take control</div>
+</div>
+
+<div id="title" class="screen">
+  <div class="inner">
+    <div class="era">San Ysidro Valley · 1899</div>
+    <h1>Pale<br>Ledger</h1>
+    <div class="tag">Every soul in the valley has a price.</div>
+    <div id="loading"><div class="bar"><i></i></div><div id="loadmsg">Surveying the valley…</div></div>
+    <div class="menu hidden">
+      <button class="btn primary" id="bContinue">Ride Out</button>
+      <button class="btn" id="bNew">New Game</button>
+      <button class="btn" id="bControls">Controls</button>
+    </div>
+    <div class="quality hidden"><span class="label">Graphics</span><button class="btn" data-q="low">Low</button><button class="btn" data-q="med">Medium</button><button class="btn" data-q="high">High</button></div>
+    <div id="controls" class="hidden">
+      <div><b>WASD</b> Move</div><div><b>Shift</b> Sprint</div><div><b>C</b> Sneak</div><div><b>Space</b> Jump</div>
+      <div><b>Mouse</b> Look</div><div><b>RMB</b> Aim</div><div><b>LMB</b> Shoot</div><div><b>R</b> Reload</div>
+      <div><b>E</b> Interact</div><div><b>Q</b> Subdue</div><div><b>X</b> Knife kill</div><div><b>F</b> Take disguise</div>
+      <div><b>G</b> Carry / drop body</div><div><b>Tab</b> Instinct</div><div><b>H</b> Whistle horse</div><div><b>T</b> (hold) Pass time</div>
+      <div><b>J</b> Ledger</div><div><b>M</b> Map</div><div><b>Esc / P</b> Pause</div><div><b>1</b> Drink tonic</div><div><b>V</b> Camera side</div>
+    </div>
+  </div>
+</div>
+
+<div id="ledger" class="screen hidden"><div class="sheet panel">
+  <h2>The Ledger</h2><div class="sub">Names written in another man's hand. Choose one to pursue.</div>
+  <div class="contracts"></div>
+  <div style="margin-top:20px;text-align:right"><button class="btn" data-close>Close [J]</button></div>
+</div></div>
+
+<div id="map" class="screen hidden"><canvas width="1400" height="1400"></canvas><div class="legend">Click a place to set a waypoint · [M] to close</div></div>
+
+<div id="shop" class="screen hidden"><div class="sheet panel" style="width:min(520px,92vw)">
+  <h2></h2><div class="sub"></div><div class="items"></div>
+  <div style="text-align:right"><button class="btn" data-close>Leave [Esc]</button></div>
+</div></div>
+
+<div id="rating" class="screen hidden"><div class="sheet panel" style="width:min(620px,92vw)">
+  <div class="label">Contract closed</div><h2></h2><div class="rank"></div>
+  <table></table>
+  <div style="margin-top:20px;text-align:right"><button class="btn primary" data-close>Continue</button></div>
+</div></div>
+
+<div id="pause" class="screen hidden"><div class="sheet panel" style="width:min(420px,92vw);text-align:center">
+  <h2>Paused</h2><div class="sub">The valley waits.</div>
+  <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+    <button class="btn primary" id="bResume">Resume</button>
+    <button class="btn" id="bSave">Save Game</button>
+    <button class="btn" id="bRest">Rest Until Morning</button>
+  </div>
+</div></div>
+
+<div id="fade"></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
