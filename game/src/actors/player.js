@@ -3,6 +3,7 @@ import { Humanoid, OUTFITS } from './character.js';
 import { G, groundAt, isDeep } from '../state.js';
 import { resolve, rayBoxes } from '../world/colliders.js';
 import { heightAt, placeAt } from '../world/terrain.js';
+import { EXT } from '../world/layout.js';
 import { INTERACTABLES, HIDING, SPOTS } from '../world/settlements.js';
 import { PLACES } from '../world/layout.js';
 import { clamp, damp, lerp, angleDiff } from '../util.js';
@@ -240,7 +241,7 @@ export class Player {
     else if (this.pos.y - g > 0.4) this.onGround = false;
     resolve(this.pos, 0.35);
     if (isDeep(this.pos.x, this.pos.z)) { this.pos.x = prevX; this.pos.z = prevZ; }
-    this.pos.x = clamp(this.pos.x, -830, 830); this.pos.z = clamp(this.pos.z, -830, 830);
+    this.pos.x = clamp(this.pos.x, EXT.x0 + 60, EXT.x1 - 60); this.pos.z = clamp(this.pos.z, EXT.z0 + 60, EXT.z1 - 60);
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.h.speed = hs;
     this.h.crouch = damp(this.h.crouch, this.crouched ? 1 : 0, 10, dt);

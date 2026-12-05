@@ -8,6 +8,8 @@ import { PLACES, zoneAt } from './world/layout.js';
 import { spawnPopulation } from './actors/npc.js';
 import { loadCharacterModels, Humanoid } from './actors/character.js';
 import { Speech } from './speech.js';
+import { WorldStreamer } from './world/streaming.js';
+import { buildCityGround, buildHighway, cityUniforms } from './world/city.js';
 import { spawnWildlife, Horse } from './actors/animals.js';
 import { Player } from './actors/player.js';
 import { ContractSystem } from './contracts.js';
@@ -75,6 +77,10 @@ async function boot() {
   buildField();
   scene.add(buildTerrainMesh(tex));
   const water = buildWater(); scene.add(water); G.water = water;
+  await step(0.44, 'Laying Highway 9 and raising Port Meridian…');
+  G.world = new WorldStreamer(scene);
+  scene.add(buildCityGround(), buildHighway());
+  G.world.prime(PLACES.camp.x, PLACES.camp.z);
   await step(0.5, 'Painting the sky…');
   G.sky = new SkySystem(renderer, scene);
   await step(0.58, 'Planting forests…');
@@ -291,6 +297,8 @@ function frame(now) {
   // simulation
   if (playing) {
     P.update(dt, input);
+    G.world.update(P.pos.x, P.pos.z, dt, G.sky.nightF);
+    cityUniforms.uNight.value = G.sky.nightF;
     G.horse.update(dt, input, P.mounted === G.horse ? P : null);
     const hourFast = gameMin / dt > 5;
     const ndt = hourFast ? dt * 3 : dt;

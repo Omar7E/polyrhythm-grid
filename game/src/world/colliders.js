@@ -138,3 +138,18 @@ export function rayBoxes(ox, oy, oz, dx, dy, dz, maxD) {
   }
   return best;
 }
+
+// Remove a collider added with addCircle/addBox (streamed chunks unload theirs).
+export function removeCollider(item) {
+  const x0 = item.t === 0 ? item.x - item.r : item.x0, x1 = item.t === 0 ? item.x + item.r : item.x1;
+  const z0 = item.t === 0 ? item.z - item.r : item.z0, z1 = item.t === 0 ? item.z + item.r : item.z1;
+  for (let i = Math.floor(x0 / CS); i <= Math.floor(x1 / CS); i++)
+    for (let j = Math.floor(z0 / CS); j <= Math.floor(z1 / CS); j++) {
+      const arr = grid.get(key(i, j));
+      if (!arr) continue;
+      const k = arr.indexOf(item);
+      if (k >= 0) arr.splice(k, 1);
+    }
+  const b = boxes.indexOf(item);
+  if (b >= 0) boxes.splice(b, 1);
+}

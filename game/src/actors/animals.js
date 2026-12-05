@@ -4,6 +4,7 @@ import { HorseModel, horseModelReady } from './horsemodel.js';
 import { G, groundAt, isDeep } from '../state.js';
 import { resolve } from '../world/colliders.js';
 import { slopeAt, heightAt, placeAt } from '../world/terrain.js';
+import { EXT } from '../world/layout.js';
 import { INTERACTABLES } from '../world/settlements.js';
 import { angleDiff, clamp, damp, mulberry32 } from '../util.js';
 
@@ -54,7 +55,7 @@ export class Horse {
     const steep = slopeAt(nx, nz) > 1.15 && heightAt(nx, nz) > this.pos.y;
     if (!steep && !isDeep(nx, nz)) { this.pos.x = nx; this.pos.z = nz; } else this.speed *= 0.5;
     if (Math.abs(this.speed) > 0.1) if (resolve(this.pos, 0.75)) this.speed *= 0.9;
-    this.pos.x = clamp(this.pos.x, -830, 830); this.pos.z = clamp(this.pos.z, -830, 830);
+    this.pos.x = clamp(this.pos.x, EXT.x0 + 60, EXT.x1 - 60); this.pos.z = clamp(this.pos.z, EXT.z0 + 60, EXT.z1 - 60);
     this.pos.y = groundAt(this.pos.x, this.pos.z, this.pos.y + 0.5);
     this.q.speed = Math.abs(this.speed);
     this.q.headDown = damp(this.q.headDown, this.speed < 0.1 && !rider ? 0.6 + Math.sin(G.t * 0.3) * 0.2 : 0, 1.5, dt);

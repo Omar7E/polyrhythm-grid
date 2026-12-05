@@ -1,4 +1,6 @@
-// The valley of San Ysidro, 1899: one continuous map. All world-space layout lives here.
+// Meridian County, present day. The San Ysidro valley (the rural west, built
+// as one detailed heightfield) and, through the Ysidro Pass, the coastal city
+// of Port Meridian, streamed in chunks. All world-space layout lives here.
 import { smoothPath } from '../util.js';
 
 export const WORLD_HALF = 900;
@@ -51,3 +53,25 @@ export function zoneAt(x, z) {
   }
   return null;
 }
+
+// ---- the wider county (streamed) ----
+export const EXT = { x0: -2100, x1: 4800, z0: -2400, z1: 2400 };
+export const CHUNK = 300;
+// Highway 9: leaves the valley's east trail, cuts through the Ysidro Pass and
+// becomes Meridian Avenue across the city to the harbour.
+export const HIGHWAY = smoothPath([
+  [560, -60], [760, -66], [900, -70], [1080, -40], [1300, 10], [1550, 30], [1800, 6], [2160, 9], [3640, 9],
+], 10);
+export const CITY = { x0: 2160, x1: 3640, z0: -840, z1: 840, y: 5, block: 120, street: 18, coast: 3700 };
+export const CITY_PLACES = {
+  // landmarks sit on block centres: x = 2229 + 120 i, z = -771 + 120 j
+  tower: { name: 'Meridian Tower', x: 2949, z: -51 },
+  hotel: { name: 'Grand Meridian Hotel', x: 2829, z: -291 },
+  precinct: { name: 'Port Meridian PD', x: 2709, z: 189 },
+  club: { name: 'Club Velvet', x: 3189, z: 309 },
+  docks: { name: 'Harbour Docks', x: 3560, z: -360 },
+  park: { name: 'Meridian Park', x: 2829, z: 309 },
+  safehouse: { name: 'Safehouse', x: 2349, z: -411 },
+  diner: { name: "Rosie's Diner", x: 1640, z: 60 },
+  suburbs: { name: 'Harbor Heights', x: 1950, z: -300 },
+};
