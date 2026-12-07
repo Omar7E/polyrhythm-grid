@@ -1,5 +1,5 @@
 // Small shared pieces: flags, silhouettes, the country autocomplete, guess rows.
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { geoAzimuthalEqualArea, geoCentroid, geoPath } from 'd3-geo';
 import type { Geometry } from 'geojson';
@@ -43,6 +43,7 @@ export function CountryInput({ pool, onPick, exclude, placeholder = 'Type a coun
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
   const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (autoFocus && !disabled) ref.current?.focus({ preventScroll: true }); }, [autoFocus, disabled]);
   const list = useMemo(() => suggest(q, pool.filter((c) => !exclude?.has(c.code)), 7), [q, pool, exclude]);
   const choose = (c: Country | undefined) => {
     if (!c) return;
@@ -58,7 +59,7 @@ export function CountryInput({ pool, onPick, exclude, placeholder = 'Type a coun
   };
   return (
     <div className="ac">
-      <input ref={ref} value={q} disabled={disabled} autoFocus={autoFocus} placeholder={placeholder} onKeyDown={onKey}
+      <input ref={ref} value={q} disabled={disabled} placeholder={placeholder} onKeyDown={onKey}
         onChange={(e) => { setQ(e.target.value); setI(0); }} autoComplete="off" spellCheck={false} />
       {list.length > 0 && (
         <ul className="ac-list">
