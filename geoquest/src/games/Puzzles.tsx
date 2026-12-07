@@ -137,7 +137,7 @@ export function HotColdBoard({ guesses, done, answer, onGuess }: { guesses: HGue
     <div className="hotcold">
       {!done && <CountryInput pool={states} exclude={exclude} onPick={onGuess} placeholder="Guess any country…" />}
       {last && !done && <div className="last-guess" style={{ borderColor: heat(last.km) }}><Flag code={last.code} size="xs" /> {BY_CODE[last.code].name}: <b>{last.adjacent ? 'touching! 🔥🔥' : `${fmt(last.km)} km`}</b></div>}
-      <WorldMap fills={fills} focus={done ? answer ?? null : null} focusZoom={1.5} dots={false} tooltip />
+      <WorldMap fills={fills} focus={done ? answer ?? null : null} focusZoom={1.5} dots={false} tooltip={done || exclude} />
       <div className="heat-legend"><span>far</span><i /><span>touching</span></div>
       <div className="hot-list">
         {sorted.map((g) => (
@@ -207,7 +207,7 @@ export function HopBoard({ from, to, shortest, guesses, done, solved, answer, on
       </div>
       {!done && <CountryInput pool={states} exclude={exclude} onPick={onGuess} placeholder={`Add a country to your route (${limit - guesses.length} left)…`} />}
       {done && <div className={`reveal-card ${solved ? 'win' : 'lose'}`}>{solved ? `Route complete with ${guesses.length} stop${guesses.length > 1 ? 's' : ''}!` : 'Out of guesses.'} {answer && <span className="muted">Shortest: {answer.map((c) => BY_CODE[c].name).join(' → ')}</span>}</div>}
-      <WorldMap region={region} fills={fills} dots={false} tooltip />
+      <WorldMap region={region} fills={fills} dots={false} tooltip={done || exclude} />
       <div className="hop-list">{guesses.map((g) => <span key={g.code} className={`chip hop-${g.status}`}><Flag code={g.code} size="xs" /> {BY_CODE[g.code].name}</span>)}</div>
       <p className="hint">🟩 on a shortest route · 🟧 a small detour · 🟥 off track. Only land borders count.</p>
     </div>

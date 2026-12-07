@@ -11,6 +11,7 @@ import Learn from './pages/Learn';
 import { Leaderboards, Profile } from './pages/Social';
 import { Flag } from './components/bits';
 import { loadWorld } from './lib/world';
+import { useCanInstall, promptInstall } from './lib/pwa';
 
 function Nav() {
   const { me } = usePlayer();
@@ -21,6 +22,7 @@ function Nav() {
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('gq.theme', theme); }, [theme]);
   useEffect(() => setOpen(false), [loc.pathname]);
   const lv = level(me?.xp ?? 0);
+  const canInstall = useCanInstall();
   return (
     <header className="nav">
       <Link to="/" className="brand"><span className="brand-globe">🌍</span> Geo<b>Quest</b></Link>
@@ -32,6 +34,7 @@ function Nav() {
         <NavLink to="/leaderboards">Leaderboards</NavLink>
       </nav>
       <div className="nav-right">
+        {canInstall && <button className="btn sm install-btn" onClick={() => void promptInstall()}>⬇ Install app</button>}
         <button className="icon-btn" title="Sound" onClick={() => { setSound(!sound); setS(!sound); }}>{sound ? '🔊' : '🔇'}</button>
         <button className="icon-btn" title="Theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '🌙' : '☀️'}</button>
         <Link to="/profile" className="me-pill">

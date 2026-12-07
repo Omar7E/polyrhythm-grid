@@ -21,7 +21,8 @@ interface Props {
   lines?: { from: [number, number]; to: [number, number] }[];
   focus?: string | null;
   focusZoom?: number;
-  tooltip?: boolean;
+  /** true: name every country on hover; a Set: name only those countries (e.g. ones already guessed). */
+  tooltip?: boolean | ReadonlySet<string>;
   dots?: boolean;
   className?: string;
   children?: ReactNode;
@@ -153,7 +154,7 @@ export default function WorldMap({
     onCountry(code);
   };
   const hoverOn = (code: string) => (e: React.MouseEvent) => {
-    if (!tooltip) return;
+    if (!tooltip || (tooltip !== true && !tooltip.has(code))) { setHover(null); return; }
     const box = svgRef.current!.getBoundingClientRect();
     setHover({ code, x: e.clientX - box.left, y: e.clientY - box.top });
   };
@@ -167,8 +168,8 @@ export default function WorldMap({
           <path d={sphere} className="sphere" />
           <path d={grat} className="graticule" />
           {shapes.map(({ code, d }) => (
-            <path key={code} d={d} className={cls(code)} style={fills[code] ? { fill: fills[code] } : undefined}
-              onClick={handleCountry(code)} onMouseMove={hoverOn(code)} />
+            <path key={code} data-code={code} d={d} className={cls(code)} style={fills[code] ? { fill: fills[code] } : undefined}
+              onClick={handleCountry(code)} onMouseMove={hoverOn(code)} onMouseLeave={() => setHover(null)} />
           ))}
           {dots && dotList.filter((d) => isActive(d.code) || fills[d.code]).map((d) => (
             <circle key={d.code} cx={d.x} cy={d.y} r={4} className={`dot ${cls(d.code)}`}
