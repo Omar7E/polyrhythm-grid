@@ -50,6 +50,7 @@ main { min-height: calc(100vh - 140px); }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn.menu { display: none; }
 .install-btn { margin-right: 4px; }
+@media (max-width: 520px) { .install-more { display: none; } .install-btn { padding: 6px 10px; } }
 @media (display-mode: standalone) { .install-btn { display: none; } .nav { padding-top: max(10px, env(safe-area-inset-top)); } }
 .me-pill { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); font-weight: 600; }
 .lvl-dot { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
@@ -408,3 +409,12 @@ a.chip:hover { border-color: var(--brand); }
 .settings { display: flex; flex-direction: column; gap: 10px; }
 .settings .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .settings .row input { flex: 1; min-width: 200px; }
+
+/* Narrow phones: keep the top bar on one line, install button included. */
+@media (max-width: 520px) {
+  .nav { gap: 8px; padding: 8px 10px; }
+  .brand { font-size: 19px; gap: 4px; }
+  .nav-right { gap: 2px; }
+  .icon-btn { padding: 5px; font-size: 17px; }
+  .me-pill { padding: 3px; }
+}

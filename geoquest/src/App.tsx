@@ -34,7 +34,7 @@ function Nav() {
         <NavLink to="/leaderboards">Leaderboards</NavLink>
       </nav>
       <div className="nav-right">
-        {canInstall && <button className="btn sm install-btn" onClick={() => void promptInstall()}>⬇ Install app</button>}
+        {canInstall && <button className="btn sm install-btn" onClick={() => void promptInstall()}>⬇ Install<span className="install-more"> app</span></button>}
         <button className="icon-btn" title="Sound" onClick={() => { setSound(!sound); setS(!sound); }}>{sound ? '🔊' : '🔇'}</button>
         <button className="icon-btn" title="Theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '🌙' : '☀️'}</button>
         <Link to="/profile" className="me-pill">
